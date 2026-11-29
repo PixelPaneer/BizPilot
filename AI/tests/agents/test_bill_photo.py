@@ -1,6 +1,10 @@
+import asyncio
+
 import respx
 
+from app.agents.inventory import stock_draft
 from app.agents.inventory.stock_draft import IMAGE_EXTRACT_SYSTEM, ExtractedBill, ExtractedLine
+from app.errors import ApiError
 from app.config import Settings
 from tests.agents.test_stock_draft import FakeTranscriber, FakeVision, send
 from tests.conftest import SECRET
@@ -83,6 +87,60 @@ def test_a_failing_image_model_is_a_502():
     )
     assert response.status_code == 502
     assert response.json()["code"] == "AI_EXTRACTION_FAILED"
+
+
+@respx.mock
+def test_a_stalled_image_reader_returns_an_extraction_error(monkeypatch):
+    monkeypatch.setattr(stock_draft, "PHOTO_READ_TIMEOUT_SECONDS", 0.05)
+
+    class StalledVision:
+        async def read(self, **kwargs):
+            await asyncio.Event().wait()
+
+    response, catalog = send(
+        FakeTranscriber(), FakeLlm(), content_type="image/jpeg", vision=StalledVision()
+    )
+    assert response.status_code == 502
+    assert response.json()["code"] == "AI_EXTRACTION_FAILED"
+    assert catalog.requests == []
+
+
+async def test_catalog_timeout_keeps_the_photo_rows_and_completed_matches(monkeypatch):
+    monkeypatch.setattr(stock_draft, "PHOTO_CATALOG_TIMEOUT_SECONDS", 0.1)
+    cancelled = asyncio.Event()
+    bill = BILL.model_copy(
+        update={"lines": [BILL.lines[1], BILL.lines[0], ExtractedLine(name="Other item", quantity=3)]}
+    )
+
+    class UnevenCatalog:
+        async def get(self, business_id, path, params):
+            if params["q"] == "zzzqq":
+                try:
+                    await asyncio.Event().wait()
+                finally:
+                    cancelled.set()
+            if params["q"] == "Other item":
+                raise ApiError(502, "Catalog unavailable", "NODE_UNAVAILABLE")
+            return {
+                "items": [
+                    {
+                        "productId": "p-parle",
+                        "name": "Parle-G",
+                        "price": 8,
+                        "status": "available",
+                        "similarity": 1.0,
+                    }
+                ]
+            }
+
+    draft = await stock_draft.draft_from_image(
+        "shop", b"jpeg-bytes", "image/jpeg", type_hint=None, vision=FakeVision(bill), node=UnevenCatalog()
+    )
+
+    assert cancelled.is_set()
+    assert [line.matched_product_id for line in draft.lines] == [None, "p-parle", None]
+    assert [line.quantity for line in draft.lines] == [2, 24, 3]
+    assert any("could not be checked against your catalog" in warning for warning in draft.warnings)
 
 
 @respx.mock

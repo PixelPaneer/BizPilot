@@ -1,4 +1,8 @@
+import io
+import wave
+
 import httpx
+import pytest
 import respx
 from fastapi.testclient import TestClient
 
@@ -154,14 +158,62 @@ def test_the_owners_type_hint_wins_over_the_models_guess():
 
 
 @respx.mock
-def test_a_silent_recording_gives_an_empty_draft_and_never_asks_the_model():
+def test_a_blank_transcript_gives_an_empty_draft_and_skips_extraction():
     llm = FakeLlm({ExtractedBill: reads(ExtractedBill())})
     response, catalog = send(FakeTranscriber("   "), llm)
 
     assert response.status_code == 200
     assert response.json()["lines"] == []
-    assert response.json()["warnings"] == ["No stock changes could be heard in the voice note."]
+    assert response.json()["warnings"] == ["No speech detected in the voice note."]
     assert llm.calls == [] and catalog.requests == []
+
+
+def pcm_wav(samples, sample_width):
+    output = io.BytesIO()
+    with wave.open(output, "wb") as recording:
+        recording.setparams((1, sample_width, 16000, 0, "NONE", "not compressed"))
+        recording.writeframes(samples)
+    return output.getvalue()
+
+
+@pytest.mark.parametrize(
+    ("samples", "sample_width", "content_type"),
+    [(b"\0\0" * 32000, 2, "audio/wav"), (b"\x80" * 16000, 1, "audio/x-wav")],
+    ids=["signed-16-bit", "unsigned-8-bit"],
+)
+def test_silent_pcm_wav_skips_both_models_even_with_a_sale_hint(samples, sample_width, content_type):
+    transcriber = FakeTranscriber("2 Maggi bika")
+    llm = FakeLlm()
+    with respx.mock:
+        response, catalog = send(
+            transcriber,
+            llm,
+            audio=pcm_wav(samples, sample_width),
+            content_type=content_type,
+            params={"type": "SALE"},
+        )
+
+    assert response.status_code == 200
+    assert response.json() == {
+        "type": None,
+        "lines": [],
+        "warnings": ["No speech detected in the voice note."],
+        "transcript": None,
+    }
+    assert transcriber.calls == [] and llm.calls == [] and catalog.requests == []
+
+
+@respx.mock
+def test_quiet_wav_with_nonzero_samples_still_goes_to_the_transcriber():
+    audio = pcm_wav(b"\0\0" * 16000 + b"\x01\0", 2)
+    transcriber = FakeTranscriber("2 Maggi bika")
+    bill = ExtractedBill(type="SALE", lines=[ExtractedLine(name="Maggi", quantity=2)])
+    response, _ = send(
+        transcriber, FakeLlm({ExtractedBill: reads(bill)}), audio=audio, content_type="audio/wav"
+    )
+
+    assert transcriber.calls == [(audio, "audio/wav")]
+    assert response.json()["lines"][0]["quantity"] == 2
 
 
 @respx.mock
@@ -240,6 +292,7 @@ def test_spoken_instructions_reach_the_model_only_as_data_and_never_in_logs(caps
     response, catalog = send(FakeTranscriber(secret_words), llm)
 
     assert response.status_code == 200
+    assert response.json()["warnings"] == ["No stock changes could be heard in the voice note."]
     call = llm.calls[0]
     assert "UNIQUE-SPOKEN-WORDS-8841" in call["user"]
     assert call["system"] == EXTRACT_SYSTEM, "the instructions are fixed text"

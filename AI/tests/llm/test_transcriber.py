@@ -43,8 +43,9 @@ async def test_the_audio_goes_to_the_transcribe_model_and_the_words_come_back():
     assert part.inline_data.data == b"AUDIO" and part.inline_data.mime_type == "audio/webm"
 
 
-async def test_no_speech_is_an_empty_string():
-    client, _ = make([None])
+@pytest.mark.parametrize("model_text", [None, "  NO_SPEECH\n"])
+async def test_no_speech_is_an_empty_string(model_text):
+    client, _ = make([model_text])
     assert await client.transcribe(b"AUDIO", "audio/webm") == ""
 
 

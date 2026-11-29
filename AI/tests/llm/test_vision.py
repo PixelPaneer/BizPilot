@@ -1,3 +1,4 @@
+import asyncio
 from types import SimpleNamespace
 
 import pytest
@@ -49,8 +50,15 @@ async def test_the_image_goes_to_the_vision_model_with_a_schema_and_the_answer_i
     assert call["config"].system_instruction == "SYSTEM"
     assert call["config"].response_mime_type == "application/json"
     assert call["config"].http_options.timeout == 9000
+    assert call["config"].thinking_config is None
     part = call["contents"][0]
     assert part.inline_data.data == b"IMG" and part.inline_data.mime_type == "image/png"
+
+
+async def test_gemini_3_6_flash_uses_minimal_thinking_for_bill_extraction():
+    client, sdk = make(['{"word": "hi"}'], gemini_vision_model="gemini-3.6-flash")
+    await client.read(system="s", image=b"i", mime_type="image/png", schema=Answer)
+    assert sdk.calls[0]["config"].thinking_config.thinking_level == "MINIMAL"
 
 
 async def test_an_invalid_answer_is_retried_once_and_then_fails_quietly():
@@ -70,11 +78,30 @@ async def test_a_busy_model_is_tried_once_more(monkeypatch):
     assert len(sdk.calls) == 2
 
 
-async def test_other_errors_fail_at_once_without_leaking_their_text():
+async def test_both_attempts_share_the_vision_deadline(monkeypatch):
+    monkeypatch.setattr(vision, "SDK_TIMEOUT_GRACE_SECONDS", 0)
+    client, sdk = make(["not JSON", '{"word": "too late"}'], gemini_vision_timeout_seconds=0.4)
+
+    async def slow_generate(**kwargs):
+        await asyncio.sleep(0.25)
+        return await sdk._generate(**kwargs)
+
+    sdk.aio.models.generate_content = slow_generate
+    with pytest.raises(LlmError, match="took too long"):
+        await client.read(system="s", image=b"i", mime_type="image/png", schema=Answer)
+    assert len(sdk.calls) == 1
+
+
+async def test_other_errors_fail_at_once_without_leaking_their_text(monkeypatch):
+    events = []
+    monkeypatch.setattr(vision, "log_event", lambda event, **fields: events.append((event, fields)))
     client, sdk = make([RuntimeError("quota exceeded for SECRET-BILL-TEXT")])
     with pytest.raises(LlmError) as caught:
         await client.read(system="s", image=b"i", mime_type="image/png", schema=Answer)
     assert len(sdk.calls) == 1 and "SECRET-BILL-TEXT" not in str(caught.value)
+    assert events == [
+        ("bill_photo_model_failed", {"attempt": 1, "upstream_status": None, "error_type": "RuntimeError"})
+    ]
 
 
 def test_without_an_api_key_there_is_no_reader():

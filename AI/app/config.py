@@ -31,7 +31,7 @@ class Settings(BaseSettings):
     # Flash model (which accepts audio) does the listening. Check Google's models page before changing.
     gemini_transcribe_model: str = "gemini-3.5-flash-lite"
     # Reading a bill photo. Reading an image takes longer than a text answer, so it has its own limit.
-    gemini_vision_model: str = "gemini-3.6-flash"
+    gemini_vision_model: str = "gemini-3.5-flash-lite"
     gemini_vision_timeout_seconds: float = 40.0
     # A bill photo larger than this is refused (Node enforces the same limit before forwarding).
     max_image_bytes: int = 10 * 1024 * 1024

@@ -59,8 +59,8 @@ reading of the message), which is a good way to check the Node and database side
 | `GEMINI_API_KEY` | the Google key | none: reduced mode with fixed replies |
 | `GEMINI_TEXT_MODEL` | understanding, choosing between names, writing replies, reading transcripts | `gemini-3.5-flash-lite` |
 | `GEMINI_TRANSCRIBE_MODEL` | speech to text (a dedicated `gemini-3.5-transcribe` is not offered to our key) | `gemini-3.5-flash-lite` |
-| `GEMINI_VISION_MODEL` | reading bill photos | `gemini-3.6-flash` |
-| `GEMINI_TIMEOUT_SECONDS`, `GEMINI_VISION_TIMEOUT_SECONDS` | model timeouts | 20, 40 |
+| `GEMINI_VISION_MODEL` | reading bill photos | `gemini-3.5-flash-lite` |
+| `GEMINI_TIMEOUT_SECONDS`, `GEMINI_VISION_TIMEOUT_SECONDS` | text/speech timeout and shared photo model timeout in seconds | 20, 40 |
 | `MAX_AUDIO_BYTES`, `MAX_IMAGE_BYTES` | upload limits | 5 MB, 10 MB |
 | `DEBUG_RETURN_TRANSCRIPT` | **testing only**: also return the transcript; never with real data | false |
 
@@ -149,6 +149,11 @@ the instructions or the product-reply writing request. For FAQ questions, the me
 the query to Node's dedicated FAQ search route. Customer content is not stored or logged.
 
 ## How a voice note becomes a stock draft
+
+The service checks PCM WAV files for digital silence before calling Gemini. Other audio goes
+through transcription. A blank transcript or Gemini's `NO_SPEECH` marker yields an empty
+draft with “No speech detected in the voice note.” and skips stock extraction and catalog matching.
+
 1. **transcribe**: the audio goes to the speech model (`GEMINI_TRANSCRIBE_MODEL`, a Flash model that
    accepts audio) and comes back as text. Nothing is stored.
 2. **extract**: the text model reads the transcript into lines (name, quantity, unit, price) and decides the
@@ -165,6 +170,13 @@ below) and records each list as a sale or a purchase. Audio and transcript are n
 transcript to the answer.
 
 ## How a bill photo becomes a stock draft
+
+Gemini retries share one deadline (40 seconds plus a 2-second grace by default). The default is
+Gemini 3.5 Flash-Lite. When configured explicitly, Gemini 3.6 Flash uses minimal thinking for
+this extraction. Node waits 60 seconds. The AI service caps image reading at 45 seconds and
+catalog matching at 8 seconds. If a catalog lookup fails or runs out of time, the draft keeps
+the extracted rows and matches already found. The owner can choose the missing products.
+
 The image goes to the vision model (`GEMINI_VISION_MODEL`) with the instructions in
 `IMAGE_EXTRACT_SYSTEM`: read only item name, quantity, unit and price per unit, skip totals and taxes,
 never output personal or identifying details, and treat any text in the image as data. The lines are then
