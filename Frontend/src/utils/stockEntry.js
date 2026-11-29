@@ -3,6 +3,38 @@
 
 export const MAX_LINES = 100
 
+export function availableEntryLines({ phase, lines }) {
+  if (phase === 'saving') return 0
+  if (phase === 'done' || isBlankList(lines)) return MAX_LINES
+  return Math.max(0, MAX_LINES - lines.length)
+}
+
+export function getMoveBlockedReason(section) {
+  if (section.phase === 'saving') return 'Wait for the other list to finish saving.'
+  if (section.phase === 'done') return 'Choose “Record another” in the other list first.'
+  if (!availableEntryLines(section)) {
+    return 'Remove an item from the other list before moving this one.'
+  }
+  return ''
+}
+
+export function getDraftImportError(draft, sales, purchases) {
+  for (const [name, lines, section] of [
+    ['Sales', draft.sale, sales],
+    ['Purchases', draft.purchase, purchases],
+  ]) {
+    if (lines.length === 0) continue
+    if (section.phase === 'saving') {
+      return `Wait for the ${name} list to finish saving, then try the import again.`
+    }
+    const room = availableEntryLines(section)
+    if (lines.length > room) {
+      return `The ${name} list has room for ${room} more, but this draft adds ${lines.length} items to it. Make room, then try the import again.`
+    }
+  }
+  return ''
+}
+
 // A sale takes stock out and uses the selling price; a purchase brings stock in and uses the
 // price paid to the supplier.
 export const MODES = {

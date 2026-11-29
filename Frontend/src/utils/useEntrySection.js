@@ -3,6 +3,7 @@ import { apiRequest } from './apiClient'
 import {
   MAX_LINES,
   MODES,
+  availableEntryLines,
   buildPayload,
   defaultPrice,
   emptyLine,
@@ -102,7 +103,7 @@ export function useEntrySection({ mode, products, onRefresh }) {
   // is). A saved list is started afresh; an empty list is replaced; otherwise the new lines go after the
   // existing ones.
   function addLines(incoming, origin) {
-    if (incoming.length === 0) return
+    if (incoming.length === 0 || incoming.length > availableEntryLines({ phase, lines })) return false
     if (origin) setSource(origin === 'voice' ? 'VOICE' : 'OCR')
     setShowErrors(false)
     if (phase === 'done') {
@@ -110,11 +111,12 @@ export function useEntrySection({ mode, products, onRefresh }) {
       setResult(null)
       setUndo(null)
       changeDraft(() => incoming)
-      return
+      return true
     }
     changeDraft((current) =>
-      isBlankList(current) ? incoming : [...current, ...incoming].slice(0, MAX_LINES),
+      isBlankList(current) ? incoming : [...current, ...incoming],
     )
+    return true
   }
 
   async function submit(allowOversell = false) {

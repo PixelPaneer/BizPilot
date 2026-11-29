@@ -1,11 +1,14 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import {
+  MAX_LINES,
   buildPayload,
   defaultPrice,
   placeLine,
   emptyLine,
   entryTotal,
+  getDraftImportError,
+  getMoveBlockedReason,
   isBlankList,
   lineTotal,
   oversoldLines,
@@ -240,6 +243,33 @@ test('only an untouched list counts as blank', () => {
   assert.equal(isBlankList([emptyLine()]), true)
   assert.equal(isBlankList([line('p1', '', '')]), false)
   assert.equal(isBlankList([emptyLine(), line('', '3', '')]), false)
+})
+
+test('a line can only move into a list that can accept it', () => {
+  const lines = [line('p1', '2', '10')]
+  assert.match(getMoveBlockedReason({ phase: 'saving', lines }), /finish saving/)
+  assert.match(getMoveBlockedReason({ phase: 'done', lines }), /Record another/)
+  assert.equal(getMoveBlockedReason({ phase: 'editing', lines }), '')
+
+  const fullList = Array.from({ length: MAX_LINES }, () => line('p1', '2', '10'))
+  assert.match(getMoveBlockedReason({ phase: 'editing', lines: fullList }), /Remove an item/)
+  assert.equal(getMoveBlockedReason({ phase: 'editing', lines: fullList.slice(1) }), '')
+
+  const blankList = Array.from({ length: MAX_LINES }, emptyLine)
+  assert.equal(getMoveBlockedReason({ phase: 'editing', lines: blankList }), '')
+})
+
+test('an import must fit both lists before any of its lines can be added', () => {
+  const item = line('p1', '2', '10')
+  const draft = { sale: [item], purchase: [item, item] }
+  const sales = { phase: 'editing', lines: [emptyLine()] }
+  const purchases = { phase: 'editing', lines: Array(MAX_LINES - 1).fill(item) }
+
+  assert.match(getDraftImportError(draft, sales, purchases), /Purchases.*room for 1 more.*adds 2/)
+  assert.equal(getDraftImportError(draft, sales, { ...purchases, lines: purchases.lines.slice(1) }), '')
+  assert.match(getDraftImportError(draft, sales, { ...purchases, phase: 'saving' }), /finish saving/)
+  assert.equal(getDraftImportError(draft, sales, { ...purchases, phase: 'done' }), '')
+  assert.equal(getDraftImportError({ ...draft, purchase: [] }, sales, purchases), '')
 })
 
 test('the source says how the list was made', () => {

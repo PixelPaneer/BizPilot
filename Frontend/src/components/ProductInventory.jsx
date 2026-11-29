@@ -174,7 +174,7 @@ function ProductInventory({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="text-xl font-semibold text-ink">Product Inventory</h2>
 
-        <div className="flex w-full items-center gap-2 sm:w-auto">
+        <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
           <ExportMenu
             products={visibleProducts}
             tabLabel={tabLabels[activeTab]}
@@ -183,7 +183,7 @@ function ProductInventory({
           <button
             type="button"
             onClick={() => navigate('/inventory/update-stock')}
-            className="flex flex-1 items-center justify-center gap-2 rounded-full border border-line px-4 py-2 text-sm font-medium text-ink transition-colors hover:bg-cream sm:flex-none"
+            className="flex flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-full border border-line px-4 py-2 text-sm font-medium text-ink transition-colors hover:bg-cream sm:flex-none"
           >
             <Database size={16} aria-hidden="true" />
             Update Stock
@@ -191,7 +191,7 @@ function ProductInventory({
           <button
             type="button"
             onClick={() => setModal('add')}
-            className="flex flex-1 items-center justify-center gap-2 rounded-full bg-forest px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-deep sm:flex-none"
+            className="flex flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-full bg-forest px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-deep sm:flex-none"
           >
             <Plus size={16} aria-hidden="true" />
             Add Product

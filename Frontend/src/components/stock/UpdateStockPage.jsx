@@ -3,14 +3,20 @@ import { TriangleAlert } from 'lucide-react'
 import EntrySection from './EntrySection'
 import ReadInputPanel from './ReadInputPanel'
 import { formatCurrency } from '../../utils/inventoryUtils'
-import { placeLine, splitDraft } from '../../utils/stockEntry'
+import {
+  availableEntryLines,
+  getDraftImportError,
+  getMoveBlockedReason,
+  placeLine,
+  splitDraft,
+} from '../../utils/stockEntry'
 import { useEntrySection } from '../../utils/useEntrySection'
 
 const cardClasses = 'rounded-2xl border border-line bg-white p-5 shadow-sm sm:p-6'
 const primaryButton =
   'rounded-full bg-forest px-5 py-2 text-sm font-medium text-white transition-colors hover:bg-deep disabled:cursor-not-allowed disabled:opacity-60'
 const choiceButton =
-  'rounded-full border border-forest px-3 py-1 text-xs font-medium text-forest transition-colors hover:bg-sage-light'
+  'rounded-full border border-forest px-3 py-1 text-xs font-medium text-forest transition-colors hover:bg-sage-light disabled:cursor-not-allowed disabled:opacity-60'
 
 const plural = (count, word) => `${count} ${word}${count === 1 ? '' : 's'}`
 
@@ -29,6 +35,9 @@ function UpdateStockPage({ products, isLoading, loadError, onRefresh, onNavigate
 
   function applyDraft(draft, origin) {
     const found = splitDraft(draft, products, origin)
+    const error = getDraftImportError(found, sales, purchases)
+    if (error) throw new Error(error)
+
     sales.addLines(found.sale, origin)
     purchases.addLines(found.purchase, origin)
     setUnsure((current) => [...current, ...found.unsure])
@@ -48,17 +57,21 @@ function UpdateStockPage({ products, isLoading, loadError, onRefresh, onNavigate
   function place(line, mode) {
     const section = mode === 'sale' ? sales : purchases
     const product = products.find((candidate) => candidate.id === line.productId)
-    section.addLines([placeLine(line, product, mode)], line.hint?.origin ?? 'voice')
-    setUnsure((current) => current.filter((item) => item.id !== line.id))
+    if (section.addLines([placeLine(line, product, mode)], line.hint?.origin ?? 'voice')) {
+      setUnsure((current) => current.filter((item) => item.id !== line.id))
+    }
   }
 
   // Takes a line out of one list and puts it in the other, for a bill or note that was put in the wrong
   // one. It gets the other list's catalog price unless a price was typed, spoken or printed for it.
   function move(line, from) {
     const to = from === sales ? purchases : sales
-    const product = products.find((candidate) => candidate.id === line.productId)
-    from.removeLine(line.id)
-    to.addLines([placeLine(line, product, to.mode)], line.hint?.origin ?? null)
+    if (from.phase !== 'editing' || getMoveBlockedReason(to)) return
+
+    const product = to.productsById.get(line.productId)
+    if (to.addLines([placeLine(line, product, to.mode)], line.hint?.origin ?? null)) {
+      from.removeLine(line.id)
+    }
   }
 
   if (isLoading) {
@@ -127,10 +140,20 @@ function UpdateStockPage({ products, isLoading, loadError, onRefresh, onNavigate
                       )}
                     </span>
                     <span className="flex gap-2">
-                      <button type="button" onClick={() => place(line, 'sale')} className={choiceButton}>
+                      <button
+                        type="button"
+                        disabled={!availableEntryLines(sales)}
+                        onClick={() => place(line, 'sale')}
+                        className={choiceButton}
+                      >
                         Sale
                       </button>
-                      <button type="button" onClick={() => place(line, 'purchase')} className={choiceButton}>
+                      <button
+                        type="button"
+                        disabled={!availableEntryLines(purchases)}
+                        onClick={() => place(line, 'purchase')}
+                        className={choiceButton}
+                      >
                         Purchase
                       </button>
                     </span>
@@ -161,14 +184,14 @@ function UpdateStockPage({ products, isLoading, loadError, onRefresh, onNavigate
         products={products}
         onNavigate={onNavigate}
         onMove={(line) => move(line, sales)}
-        canMove={purchases.phase !== 'done'}
+        moveBlockedReason={getMoveBlockedReason(purchases)}
       />
       <EntrySection
         section={purchases}
         products={products}
         onNavigate={onNavigate}
         onMove={(line) => move(line, purchases)}
-        canMove={sales.phase !== 'done'}
+        moveBlockedReason={getMoveBlockedReason(sales)}
       />
     </div>
   )

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Camera, Keyboard, LoaderCircle, Mic, Square, Upload } from 'lucide-react'
 import { extractBillDraft } from '../../utils/billDraftApi'
 import {
@@ -49,6 +49,12 @@ function ReadInputPanel({ disabled = false, onDraft }) {
   const cameraInput = useRef(null)
   const photoInput = useRef(null)
   const audioInput = useRef(null)
+  const onDraftRef = useRef(onDraft)
+
+  // The owner can edit or save a list while the file is being read.
+  useLayoutEffect(() => {
+    onDraftRef.current = onDraft
+  }, [onDraft])
 
   // Leaving the page while recording lets go of the microphone.
   useEffect(() => () => recorderRef.current?.cancel(), [])
@@ -67,7 +73,7 @@ function ReadInputPanel({ disabled = false, onDraft }) {
     setError('')
     try {
       const draft = await extractBillDraft(input)
-      onDraft(draft, origin)
+      onDraftRef.current(draft, origin)
     } catch (caught) {
       setError(describeReadError(caught))
     } finally {

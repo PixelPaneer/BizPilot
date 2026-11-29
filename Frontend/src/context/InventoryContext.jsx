@@ -2,9 +2,7 @@ import { useCallback, useContext, useEffect, useState } from 'react'
 import { AuthContext, InventoryContext } from './contextValues'
 import { getStockStatus } from '../utils/inventoryUtils'
 import { apiRequest } from '../utils/apiClient'
-
-// The backend returns at most 500 products per request; the page paginates and exports locally.
-const PRODUCTS_PATH = '/products?limit=500'
+import { fetchAllProducts } from '../utils/productsApi'
 
 function needsAttention(product) {
   const status = getStockStatus(product)
@@ -30,9 +28,9 @@ export function InventoryProvider({ children }) {
     let cancelled = false
     async function loadProducts() {
       try {
-        const data = await apiRequest(PRODUCTS_PATH)
+        const items = await fetchAllProducts()
         if (cancelled) return
-        setLoadedProducts(data.items)
+        setLoadedProducts(items)
         setLoadError('')
       } catch (error) {
         if (cancelled) return
@@ -50,10 +48,10 @@ export function InventoryProvider({ children }) {
   }, [isAuthenticated])
 
   const refreshProducts = useCallback(async () => {
-    const data = await apiRequest(PRODUCTS_PATH)
-    setLoadedProducts(data.items)
+    const items = await fetchAllProducts()
+    setLoadedProducts(items)
     setLoadError('')
-    return data.items
+    return items
   }, [])
 
   function alertIfWorse(before, after) {

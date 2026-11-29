@@ -40,9 +40,8 @@ function SectionHeader({ mode }) {
 
 // One list on the Update Stock page: its lines to fill in and check, a total and its own Confirm button;
 // after saving, the result of that entry. `section` comes from useEntrySection.
-// `onMove(line)` moves a line to the other list (the page does it); `canMove` is false while the other
-// list is showing a saved entry, so its result is not replaced.
-function EntrySection({ section, products, onNavigate, onMove, canMove = true }) {
+// The page passes a reason when the other list cannot accept moved lines.
+function EntrySection({ section, products, onNavigate, onMove, moveBlockedReason }) {
   const { mode, lines, errors, phase, showErrors, formError, shortages, result, undo } = section
   const isSale = mode === 'sale'
   const isSaving = phase === 'saving'
@@ -247,8 +246,8 @@ function EntrySection({ section, products, onNavigate, onMove, canMove = true })
                   <button
                     type="button"
                     onClick={() => onMove(line)}
-                    disabled={isSaving || !canMove}
-                    title={canMove ? undefined : 'The other list was just saved. Press its “Record another” button first.'}
+                    disabled={isSaving || Boolean(moveBlockedReason)}
+                    title={moveBlockedReason || undefined}
                     className="mt-1 text-xs font-medium text-forest underline-offset-2 hover:underline disabled:cursor-not-allowed disabled:opacity-60 disabled:no-underline"
                   >
                     {isSale ? 'Move to Purchases ↓' : 'Move to Sales ↑'}
