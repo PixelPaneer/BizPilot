@@ -22,5 +22,12 @@ export const DEFAULT_CATEGORIES = [
   "Vegetables",
   "Meat",
   "Beverages",
+  "Medicine",
+  "Hardware",
+  "Snacks",
+  "Staples & Grains",
+  "Household",
+  "Personal Care",
+  "Stationery",
 ];
 export const STOCK_STATUS = ["in-stock", "low-stock", "out-of-stock"];

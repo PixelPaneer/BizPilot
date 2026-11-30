@@ -700,7 +700,21 @@ test("product and inventory reads filter, sort, search, summarize, and isolate t
 
   const categories = await request(app).get("/api/v1/products/categories");
   assert.equal(categories.body.data.items.includes("Snacks"), true);
-  for (const category of ["Fruits", "Dairy", "Bakery", "Vegetables", "Meat", "Beverages"]) {
+  for (const category of [
+    "Fruits",
+    "Dairy",
+    "Bakery",
+    "Vegetables",
+    "Meat",
+    "Beverages",
+    "Medicine",
+    "Hardware",
+    "Snacks",
+    "Staples & Grains",
+    "Household",
+    "Personal Care",
+    "Stationery",
+  ]) {
     assert.equal(categories.body.data.items.includes(category), true);
   }
   const categoryFilter = await request(app)
