@@ -66,11 +66,14 @@ Answer with:
 - type: "PURCHASE" if it looks like a supplier invoice or stock received; "SALE" if it looks like a
   bill given to a customer; null if it is not clear.
 - lines: one entry per item row, at most 30. For each: `type` (the same kind as the bill, or null when
-  the bill does not say), `raw_text` (the row's item text as printed),
-  `name` (the product name only, in Latin letters if it can be read that way), `quantity` (a number,
-  or null if not readable), `unit` (piece, kg, g, L, ml, dozen or packet when shown, else null),
-  `price` (the price per unit in rupees; if only a line total is shown, divide it by the quantity;
-  null if not readable).
+  the bill does not say). Read sideways tables in their printed orientation and use column headings:
+  - `raw_text` and `name`: read only the Description, Item or Product cell. Keep a strength, size or
+    pack size when printed inside that cell. Exclude the row number and separate Pack, Batch,
+    Expiry, MRP, Discount, Rate, Qty and Amount cells from both fields.
+  - `quantity`: read Qty or Quantity, not Pack or Amount. Use null if unreadable.
+  - `unit`: piece, kg, g, L, ml, dozen or packet when shown, else null.
+  - `price`: use the actual per-unit Rate in rupees, above MRP in priority. Use Amount divided by
+    Quantity if the rate is absent and both values are readable. Otherwise use null.
 Take only item name, quantity, unit and price. Do NOT output customer or supplier names, phone
 numbers, addresses, GST numbers, bill numbers or any other personal or identifying detail. Skip totals,
 taxes and discounts rows. Never invent a quantity or a price that is not on the bill. If the image is
@@ -114,6 +117,23 @@ class StockDraft(BaseModel):
     lines: list[DraftLine]
     warnings: list[str]
     transcript: str | None = None  # testing only: DEBUG_RETURN_TRANSCRIPT
+
+
+_INVOICE_NUMBER = r"\d[\d,]*(?:\.\d+)?"
+_PHARMACY_ROW_TAIL = re.compile(
+    rf"\s+\S+\s+\d{{1,2}}/\d{{2,4}}\s+{_INVOICE_NUMBER}\s+{_INVOICE_NUMBER}\s*%"
+    rf"\s+{_INVOICE_NUMBER}\s+{_INVOICE_NUMBER}\s+{_INVOICE_NUMBER}$"
+)
+
+
+def _photo_description(name: str) -> str:
+    """Clean the photo description before displaying it or searching the catalog."""
+    name = " ".join(name.split())
+    tail = _PHARMACY_ROW_TAIL.search(name)
+    if tail is not None:
+        name = re.sub(r"^\d+[.)]?\s+", "", name[:tail.start()])
+    # Some invoices append the single-pack marker even when OCR separates the other columns.
+    return re.sub(r"\s+1\s*[xX×]\s*1$", "", name).strip()
 
 
 def _worth_searching(text: str) -> bool:
@@ -284,7 +304,12 @@ async def draft_from_image(
         log_event("bill_photo_timeout", stage="reading")
         raise LlmError("The image model took too long.") from None
 
-    matches, catalog_incomplete = await _match_photo_lines(node, business_id, extracted.lines[:MAX_LINES])
+    lines = []
+    for line in extracted.lines[:MAX_LINES]:
+        name = _photo_description(line.name)
+        lines.append(line.model_copy(update={"name": name, "raw_text": name or "Unclear product"}))
+    extracted = extracted.model_copy(update={"lines": lines})
+    matches, catalog_incomplete = await _match_photo_lines(node, business_id, lines)
     return _build_draft(
         extracted,
         matches,

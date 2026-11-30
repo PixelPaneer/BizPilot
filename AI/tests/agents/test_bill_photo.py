@@ -33,11 +33,39 @@ def test_a_bill_photo_becomes_a_draft_in_the_same_shape_as_a_voice_note():
     first, second = body["lines"]
     assert (first["quantity"], first["unit"], first["price"]) == (24, "packet", 8)
     assert first["matched_product_id"] == "p-parle"
+    assert first["raw_text"] == "Parle-G"
     assert second["matched_product_id"] is None
-    assert body["warnings"] == ["“Mystery item” could not be matched to a product."]
+    assert body["warnings"] == ["“zzzqq” could not be matched to a product."]
     assert body["transcript"] is None
     assert vision.calls[0]["image"] == b"jpeg-bytes" and vision.calls[0]["mime_type"] == "image/jpeg"
     assert transcriber.calls == [], "a photo never goes to the speech model"
+
+
+@respx.mock
+def test_a_flattened_pharmacy_row_keeps_only_the_product_description():
+    row = "4 Demo Tablet 500 MG 1X10 1X1 DEMO-BATCH 5/28 75.00 20.00% 60.00 4 240.00"
+    photo = ExtractedBill(lines=[ExtractedLine(name=row, raw_text=row, quantity=4, price=60)])
+    response, catalog = send(
+        FakeTranscriber(), FakeLlm(), content_type="image/jpeg", vision=FakeVision(photo)
+    )
+
+    assert response.status_code == 200
+    body = response.json()
+    item = body["lines"][0]
+    assert (item["raw_text"], item["quantity"], item["price"]) == ("Demo Tablet 500 MG 1X10", 4, 60)
+    assert catalog.queries == ["Demo Tablet 500 MG 1X10"]
+    assert "DEMO-BATCH" not in response.text
+
+
+@respx.mock
+def test_a_leaked_single_pack_marker_does_not_replace_the_product_pack_size():
+    photo = ExtractedBill(lines=[ExtractedLine(name="Demo Tablet 500 MG 1X10 1X1", quantity=4, price=60)])
+    response, catalog = send(
+        FakeTranscriber(), FakeLlm(), content_type="image/jpeg", vision=FakeVision(photo)
+    )
+
+    assert response.json()["lines"][0]["raw_text"] == "Demo Tablet 500 MG 1X10"
+    assert catalog.queries == ["Demo Tablet 500 MG 1X10"]
 
 
 @respx.mock
