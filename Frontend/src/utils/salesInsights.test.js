@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import { getCategoryColor } from '../components/sales/salesConstants.js'
+import { defaultCategories } from '../data/products.js'
 import { getTopCategorySales } from './salesInsights.js'
 
 const categories = [
@@ -34,4 +36,18 @@ test('chooses the top five by the selected metric and combines the rest', () => 
     'C',
   ])
   assert.deepEqual(result.at(-1), { category: 'Others', revenue: 1125, unitsSold: 11 })
+})
+
+test('gives built-in categories distinct colors', () => {
+  const colors = [...defaultCategories, 'Other', 'Others'].map(getCategoryColor)
+  assert.equal(new Set(colors).size, colors.length)
+})
+
+test('gives custom categories stable, non-gray colors', () => {
+  const firstColor = getCategoryColor('Fresh Produce')
+  const secondColor = getCategoryColor('Pet Supplies')
+
+  assert.equal(getCategoryColor('Fresh Produce'), firstColor)
+  assert.notEqual(firstColor, secondColor)
+  assert.notEqual(firstColor, '#B9B2A5')
 })

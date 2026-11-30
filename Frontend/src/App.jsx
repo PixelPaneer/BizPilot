@@ -1,5 +1,5 @@
-import { lazy, Suspense, useEffect, useState } from 'react'
-import { Navigate, Route, Routes, useNavigate } from 'react-router-dom'
+import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth, useInventory, useProfile } from './context/contextValues'
 import ProtectedRoute from './context/ProtectedRoute'
 import Dashboard from './pages/Dashboard'
@@ -11,6 +11,7 @@ import LowStockAlertModal from './components/LowStockAlertModal'
 import NotFoundPage from './components/NotFoundPage'
 import PeriodSelect from './components/PeriodSelect'
 import ProductInventory from './components/ProductInventory'
+import ProductFormModal from './components/ProductFormModal'
 import UpdateStockPage from './components/stock/UpdateStockPage'
 import Sidebar from './components/Sidebar'
 import SignIn from './SignIn'
@@ -19,7 +20,8 @@ import { translations } from './context/language'
 import { fetchSettings, toLanguagePreferences } from './utils/settingsApi'
 import { applyTheme } from './utils/theme'
 import { pages } from './data/pages'
-import { getGreeting, getStockStatus } from './utils/inventoryUtils'
+import { getCategoryOptions, getGreeting, getStockStatus } from './utils/inventoryUtils'
+import { newId } from './utils/stockEntry'
 
 const SalesInsightsPage = lazy(() => import('./components/sales/SalesInsightsPage'))
 const LANGUAGE_PREFERENCES_KEY = 'bizpilot-language-preferences'
@@ -52,6 +54,7 @@ function getPageHeading(pageId, profile) {
 
 function App() {
   const navigate = useNavigate()
+  const location = useLocation()
   const { isAuthenticated, signOut } = useAuth()
   const { profile } = useProfile()
   const {
@@ -71,6 +74,15 @@ function App() {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false)
   const [requestedProductId, setRequestedProductId] = useState(null)
   const [language, setLanguage] = useState(getSavedLanguage)
+  const [billProductFlow, setBillProductFlow] = useState(null)
+  const billInventoryRoute = location.pathname === '/inventory' &&
+    billProductFlow !== null && location.state?.billProductFlowId === billProductFlow.id
+  const activeBillFlow = useRef(null)
+  useLayoutEffect(() => {
+    activeBillFlow.current = billInventoryRoute ? billProductFlow.id : null
+  }, [billInventoryRoute, billProductFlow])
+
+  if (!isAuthenticated && billProductFlow) setBillProductFlow(null)
 
   // After sign-in, the language and theme saved on the server replace the copy kept in this
   // browser (so they follow the owner to another device). If the request fails, the browser's
@@ -121,8 +133,34 @@ function App() {
     setRequestedProductId(product.id)
   }
 
+  function openBillProducts(items, onCreated) {
+    const id = newId()
+    setBillProductFlow({ id, origin: location, items, onCreated, closed: false })
+    navigate('/inventory', { state: { billProductFlowId: id } })
+  }
+
+  function closeBillProducts() {
+    if (activeBillFlow.current !== billProductFlow.id) return
+    setBillProductFlow((current) => ({ ...current, closed: true }))
+    navigate(-1)
+  }
+
+  async function saveBillProduct(values, item) {
+    if (activeBillFlow.current !== billProductFlow.id) {
+      throw new Error('Return to the Add Product form to save the remaining items.')
+    }
+    const product = await addProduct(values, { showStockAlert: false })
+    billProductFlow.onCreated(item, product)
+    setBillProductFlow((current) =>
+      current?.id === billProductFlow.id
+        ? { ...current, items: current.items.filter((line) => line.id !== item.id) }
+        : current,
+    )
+  }
+
   function handleSignOut() {
     signOut()
+    setBillProductFlow(null)
     closeStockAlert()
     setIsSidebarOpen(false)
     navigate('/signIn', { replace: true })
@@ -259,6 +297,7 @@ function App() {
               loadError={loadError}
               onRefresh={refreshProducts}
               onNavigate={handleNavigate}
+              onAddBillProducts={openBillProducts}
             />
           </div>
         </main>
@@ -295,40 +334,58 @@ function App() {
   const protectedPage = (element) => <ProtectedRoute>{element}</ProtectedRoute>
 
   return (
-    <Routes>
-      <Route path="/signIn" element={<SignIn onSignedIn={handleSignedIn} />} />
-      <Route path="/forgotPassword" element={<ForgotPassword />} />
-      <Route path="/" element={<Navigate to="/dashboard" replace />} />
-      <Route path="/dashboard" element={protectedPage(renderDashboardPage('dashboard', <Dashboard period={period} onPeriodChange={setPeriod} />, {
-        showSmallScreenHeading: true,
-        headingAction: <PeriodSelect value={period} onChange={setPeriod} />,
-      }))} />
-      <Route path="/inventory" element={protectedPage(renderInventoryPage())} />
-      <Route path="/inventory/update-stock" element={protectedPage(renderUpdateStockPage())} />
-      <Route path="/analytics" element={protectedPage(renderSalesPage())} />
-      <Route
-        path="/help"
-        element={protectedPage(renderDashboardPage(
-          'help',
-          <HelpSupport language={language} />,
-        ))}
-      />
-      <Route
-        path="/settings"
-        element={protectedPage(renderDashboardPage(
-          'settings',
-          <SettingsPage
-            language={language}
-            onLanguageChange={setLanguage}
-            t={translations[language] ?? translations.English}
-          />,
-        ))}
-      />
-      <Route
-        path="*"
-        element={isAuthenticated ? <NotFoundPage /> : <Navigate to="/signIn" replace />}
-      />
-    </Routes>
+    <>
+      <div hidden={billInventoryRoute}>
+        <Routes location={billInventoryRoute ? billProductFlow.origin : location}>
+          <Route path="/signIn" element={<SignIn onSignedIn={handleSignedIn} />} />
+          <Route path="/forgotPassword" element={<ForgotPassword />} />
+          <Route path="/" element={<Navigate to="/dashboard" replace />} />
+          <Route path="/dashboard" element={protectedPage(renderDashboardPage('dashboard', <Dashboard period={period} onPeriodChange={setPeriod} />, {
+            showSmallScreenHeading: true,
+            headingAction: <PeriodSelect value={period} onChange={setPeriod} />,
+          }))} />
+          <Route path="/inventory" element={protectedPage(renderInventoryPage())} />
+          <Route path="/inventory/update-stock" element={protectedPage(renderUpdateStockPage())} />
+          <Route path="/analytics" element={protectedPage(renderSalesPage())} />
+          <Route
+            path="/help"
+            element={protectedPage(renderDashboardPage(
+              'help',
+              <HelpSupport language={language} />,
+            ))}
+          />
+          <Route
+            path="/settings"
+            element={protectedPage(renderDashboardPage(
+              'settings',
+              <SettingsPage
+                language={language}
+                onLanguageChange={setLanguage}
+                t={translations[language] ?? translations.English}
+              />,
+            ))}
+          />
+          <Route
+            path="*"
+            element={isAuthenticated ? <NotFoundPage /> : <Navigate to="/signIn" replace />}
+          />
+        </Routes>
+      </div>
+      {billInventoryRoute && (
+        <ProtectedRoute>
+          {renderInventoryPage()}
+          {!billProductFlow.closed && billProductFlow.items.length > 0 && (
+            <ProductFormModal
+              key={billProductFlow.id}
+              categories={getCategoryOptions(products)}
+              draftProducts={billProductFlow.items}
+              onSave={saveBillProduct}
+              onClose={closeBillProducts}
+            />
+          )}
+        </ProtectedRoute>
+      )}
+    </>
   )
 }
 

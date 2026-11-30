@@ -2,7 +2,7 @@ import { Trophy } from 'lucide-react'
 import { formatNumber } from '../../utils/salesUtils'
 import DateRangeFilter from './DateRangeFilter'
 import { Card, CardHeader } from './SalesUI'
-import { CATEGORY_COLORS, FALLBACK_COLOR } from './salesConstants'
+import { getCategoryColor } from './salesConstants'
 
 // The header row stays pinned while the rows scroll underneath it
 const headCell =
@@ -14,7 +14,7 @@ function CategoryPill({ category }) {
     <span className="sales-category-pill inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium">
       <span
         className="h-1.5 w-1.5 rounded-full"
-        style={{ backgroundColor: CATEGORY_COLORS[category] ?? FALLBACK_COLOR }}
+        style={{ backgroundColor: getCategoryColor(category) }}
       />
       {category}
     </span>
@@ -22,12 +22,12 @@ function CategoryPill({ category }) {
 }
 
 function ProductCell({ name, category }) {
-  const color = CATEGORY_COLORS[category] ?? FALLBACK_COLOR
+  const color = getCategoryColor(category)
   return (
     <div className="flex items-center gap-3">
       <span
         className="sales-accent flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-xs font-semibold"
-        style={{ backgroundColor: `${color}33` }}
+        style={{ backgroundColor: `color-mix(in srgb, ${color} 20%, transparent)` }}
       >
         {name.charAt(0)}
       </span>

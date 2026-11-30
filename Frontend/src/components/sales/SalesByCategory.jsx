@@ -4,7 +4,7 @@ import { Cell, Pie, PieChart, ResponsiveContainer } from 'recharts'
 import { formatINR, formatNumber } from '../../utils/salesUtils'
 import DateRangeFilter from './DateRangeFilter'
 import { Card, CardHeader } from './SalesUI'
-import { CATEGORY_COLORS, FALLBACK_COLOR } from './salesConstants'
+import { getCategoryColor } from './salesConstants'
 import ViewToggle from './ViewToggle'
 import { getTopCategorySales } from '../../utils/salesInsights'
 
@@ -56,7 +56,7 @@ export default function SalesByCategory({ data, dateRange, onDateRangeChange }) 
     name: item.category,
     value: item[metric.field],
     percentage: shares[i],
-    color: CATEGORY_COLORS[item.category] ?? FALLBACK_COLOR,
+    color: getCategoryColor(item.category),
   }))
   const active = activeIndex !== null ? slices[activeIndex] : null
   const maxPercentage = Math.max(...shares, 1)

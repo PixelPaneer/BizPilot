@@ -1,12 +1,15 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useId, useState } from 'react'
 import { X } from 'lucide-react'
 import { units, OTHER_CATEGORY } from '../data/products'
+import { billProductDefaults } from '../utils/stockEntry'
+import { useLockBodyScroll } from '../utils/useLockBodyScroll'
 
 const emptyForm = {
   name: '',
   category: '',
   customCategory: '',
   price: '',
+  costPrice: '',
   unit: '',
   quantity: '',
   lowStockThreshold: '',
@@ -56,6 +59,7 @@ function apiErrorToFormErrors(error) {
       category: 'Please choose a category.',
       unit: 'Please choose a unit.',
       price: 'Enter a valid price (0 or more, up to 2 decimals).',
+      costPrice: 'Enter a valid buying price (0 or more, up to 2 decimals).',
       quantity: 'Enter a valid quantity (0 or more, up to 3 decimals).',
       lowStockThreshold: 'Enter a valid threshold (0 or more, up to 3 decimals).',
     }
@@ -91,6 +95,10 @@ function validate(form) {
     errors.price = 'Enter a valid price (0 or more).'
   }
 
+  if (form.costPrice && (!Number.isFinite(Number(form.costPrice)) || Number(form.costPrice) < 0)) {
+    errors.costPrice = 'Enter a valid buying price (0 or more).'
+  }
+
   if (!/^\d+$/.test(form.quantity.trim())) {
     errors.quantity = 'Enter a whole number (0 or more).'
   }
@@ -118,232 +126,326 @@ function Field({ id, label, error, hint, className = '', children }) {
   )
 }
 
-// If "product" is given, the form is in Edit mode. Otherwise it is in Add mode.
-// "categories" is the list of categories currently in use (built-in + custom).
-function ProductFormModal({ product, categories = [], onSave, onClose }) {
+function ProductFields({ form, errors, categories, handleChange, draft }) {
+  const prefix = useId()
+  const fieldId = (field) => `${prefix}-${field}`
+  const listedCategories = categories.filter((name) => name !== OTHER_CATEGORY)
+
+  return (
+    <div className="grid gap-4 sm:grid-cols-2">
+      <Field id={fieldId('name')} label="Product Name" error={errors.name} className="sm:col-span-2">
+        <input
+          id={fieldId('name')}
+          name="name"
+          type="text"
+          value={form.name}
+          onChange={handleChange}
+          placeholder="e.g. Fresh Milk"
+          aria-invalid={Boolean(errors.name)}
+          className={inputClasses}
+        />
+      </Field>
+
+      <Field id={fieldId('category')} label="Category" error={errors.category}>
+        <select
+          id={fieldId('category')}
+          name="category"
+          value={form.category}
+          onChange={handleChange}
+          aria-invalid={Boolean(errors.category)}
+          className={inputClasses}
+        >
+          <option value="">Select category</option>
+          {listedCategories.map((name) => (
+            <option key={name} value={name}>
+              {name}
+            </option>
+          ))}
+          <option value={OTHER_CATEGORY}>Other (add new category)</option>
+        </select>
+      </Field>
+
+      <Field id={fieldId('unit')} label="Unit" error={errors.unit}>
+        <select
+          id={fieldId('unit')}
+          name="unit"
+          value={form.unit}
+          onChange={handleChange}
+          aria-invalid={Boolean(errors.unit)}
+          className={inputClasses}
+        >
+          <option value="">Select unit</option>
+          {units.map((name) => (
+            <option key={name} value={name}>
+              {name}
+            </option>
+          ))}
+        </select>
+      </Field>
+
+      {/* Only appears when "Other" is chosen */}
+      {form.category === OTHER_CATEGORY && (
+        <Field
+          id={fieldId('customCategory')}
+          label="New Category Name"
+          error={errors.customCategory}
+          hint="This category will be added to your category list and filters."
+          className="sm:col-span-2"
+        >
+          <input
+            id={fieldId('customCategory')}
+            name="customCategory"
+            type="text"
+            maxLength={30}
+            value={form.customCategory}
+            onChange={handleChange}
+            placeholder="e.g. Snacks"
+            autoFocus
+            aria-invalid={Boolean(errors.customCategory)}
+            className={inputClasses}
+          />
+        </Field>
+      )}
+
+      <Field id={fieldId('price')} label="Selling Price (₹)" error={errors.price}>
+        <input
+          id={fieldId('price')}
+          name="price"
+          type="number"
+          min="0"
+          step="0.01"
+          value={form.price}
+          onChange={handleChange}
+          placeholder="e.g. 56"
+          aria-invalid={Boolean(errors.price)}
+          className={inputClasses}
+        />
+      </Field>
+
+
+      {draft && (
+        <Field id={fieldId('costPrice')} label="Buying Price (₹)" error={errors.costPrice}>
+          <input
+            id={fieldId('costPrice')}
+            name="costPrice"
+            type="number"
+            min="0"
+            step="0.01"
+            value={form.costPrice}
+            onChange={handleChange}
+            aria-invalid={Boolean(errors.costPrice)}
+            className={inputClasses}
+          />
+        </Field>
+      )}
+
+      <Field
+        id={fieldId('quantity')}
+        label={draft ? 'Opening Stock' : 'Available Quantity'}
+        error={errors.quantity}
+        hint={draft ? 'Enter stock already on hand. Bill quantities stay in the stock draft.' : undefined}
+      >
+        <input
+          id={fieldId('quantity')}
+          name="quantity"
+          type="number"
+          min="0"
+          step="1"
+          value={form.quantity}
+          onChange={handleChange}
+          placeholder="e.g. 120"
+          aria-invalid={Boolean(errors.quantity)}
+          className={inputClasses}
+        />
+      </Field>
+
+      <Field
+        id={fieldId('lowStockThreshold')}
+        label="Low-Stock Threshold"
+        error={errors.lowStockThreshold}
+        hint="The product is marked Low Stock when its quantity is at or below this number."
+        className="sm:col-span-2"
+      >
+        <input
+          id={fieldId('lowStockThreshold')}
+          name="lowStockThreshold"
+          type="number"
+          min="0"
+          step="1"
+          value={form.lowStockThreshold}
+          onChange={handleChange}
+          placeholder="e.g. 50"
+          aria-invalid={Boolean(errors.lowStockThreshold)}
+          className={inputClasses}
+        />
+      </Field>
+
+    </div>
+  )
+}
+
+const actionButton =
+  'rounded-full border border-line px-5 py-2 text-sm font-medium text-ink hover:bg-cream disabled:opacity-60'
+const submitButton =
+  'rounded-full bg-forest px-5 py-2 text-sm font-medium text-white hover:bg-deep disabled:opacity-60'
+
+function ProductFormModal({ product, draftProducts, categories = [], onSave, onClose }) {
   const isEditing = Boolean(product)
-  const [form, setForm] = useState(isEditing ? productToForm(product) : emptyForm)
+  const fromBill = Boolean(draftProducts)
+  const [rows, setRows] = useState(() =>
+    draftProducts
+      ? draftProducts.map((draft) => ({ draft, form: { ...emptyForm, ...billProductDefaults(draft, units) } }))
+      : [{ form: isEditing ? productToForm(product) : emptyForm }],
+  )
   const [errors, setErrors] = useState({})
   const [isSaving, setIsSaving] = useState(false)
+  const titleId = useId()
+  useLockBodyScroll(fromBill)
 
   useEffect(() => {
     function handleKeyDown(event) {
-      if (event.key === 'Escape') onClose()
+      if (event.key === 'Escape' && !isSaving) onClose()
     }
     document.addEventListener('keydown', handleKeyDown)
     return () => document.removeEventListener('keydown', handleKeyDown)
-  }, [onClose])
+  }, [isSaving, onClose])
 
-  function handleChange(event) {
+  function handleChange(index, event) {
     const { name, value } = event.target
-    setForm({ ...form, [name]: value })
-    setErrors({ ...errors, [name]: undefined })
+    setRows((current) =>
+      current.map((row, position) =>
+        position === index ? { ...row, form: { ...row.form, [name]: value } } : row,
+      ),
+    )
+    setErrors((current) => ({ ...current, [index]: { ...current[index], [name]: undefined } }))
   }
 
   async function handleSubmit(event) {
     event.preventDefault()
     if (isSaving) return
-
-    const foundErrors = validate(form)
+    const addAll = event.nativeEvent.submitter?.value === 'all'
+    const targets = rows
+      .map((row, index) => ({ ...row, index }))
+      .filter((row) => !row.saved && (addAll || row.index === 0))
+    const names = new Set()
+    const foundErrors = {}
+    for (const { form, index } of targets) {
+      const issues = validate(form)
+      const normalized = cleanName(form.name).toLowerCase()
+      if (names.has(normalized)) issues.name = 'This name is already in the batch. Add it once, then select it in the draft.'
+      names.add(normalized)
+      if (Object.keys(issues).length > 0) foundErrors[index] = issues
+    }
+    setErrors(foundErrors)
     if (Object.keys(foundErrors).length > 0) {
-      setErrors(foundErrors)
+      document.querySelector(`[data-product-form-row="${Object.keys(foundErrors)[0]}"]`)?.scrollIntoView({ block: 'nearest' })
       return
     }
 
     setIsSaving(true)
+    const failures = {}
     try {
-      // The parent closes this pop-up once the server has saved the product.
-      await onSave({
-        name: form.name.trim(),
-        category: resolveCategory(form, categories),
-        price: Number(form.price),
-        unit: form.unit,
-        quantity: Number(form.quantity),
-        lowStockThreshold: Number(form.lowStockThreshold),
-      })
-    } catch (error) {
-      setErrors(apiErrorToFormErrors(error))
+      for (const { index, form, draft } of targets) {
+        try {
+          await onSave({
+            name: cleanName(form.name),
+            category: resolveCategory(form, categories),
+            price: Number(form.price),
+            unit: form.unit,
+            quantity: Number(form.quantity),
+            lowStockThreshold: Number(form.lowStockThreshold),
+            ...(fromBill && form.costPrice !== '' ? { costPrice: Number(form.costPrice) } : {}),
+          }, draft)
+          setRows((current) => current.map((row, position) => position === index ? { ...row, saved: true } : row))
+        } catch (error) {
+          failures[index] = apiErrorToFormErrors(error)
+        }
+      }
+      setErrors(failures)
+      if (fromBill && Object.keys(failures).length === 0) onClose()
+      if (Object.keys(failures).length > 0) {
+        document.querySelector(`[data-product-form-row="${Object.keys(failures)[0]}"]`)?.scrollIntoView({ block: 'nearest' })
+      }
+    } finally {
       setIsSaving(false)
     }
   }
-
-  const title = isEditing ? 'Edit Product' : 'Add Product'
-  const listedCategories = categories.filter((name) => name !== OTHER_CATEGORY)
 
   return (
     <div
       className="fixed inset-0 z-[60] flex items-center justify-center bg-ink/40 p-4"
       onMouseDown={(event) => {
-        if (event.target === event.currentTarget) onClose()
+        if (!isSaving && event.target === event.currentTarget) onClose()
       }}
     >
       <div
         role="dialog"
         aria-modal="true"
-        aria-labelledby="product-form-title"
-        className="max-h-[90dvh] w-full max-w-lg overflow-y-auto rounded-2xl bg-white p-6 shadow-xl"
+        aria-labelledby={titleId}
+        className={`flex max-h-[90dvh] w-full flex-col overflow-hidden rounded-2xl bg-white shadow-xl ${fromBill ? 'max-w-3xl' : 'max-w-lg'}`}
       >
-        <div className="flex items-center justify-between">
-          <h2 id="product-form-title" className="text-xl font-semibold text-ink">
-            {title}
-          </h2>
+        <div className="flex shrink-0 items-center justify-between px-6 pt-6">
+          <h2 id={titleId} className="text-xl font-semibold text-ink">{isEditing ? 'Edit Product' : 'Add Product'}</h2>
           <button
             type="button"
             aria-label="Close"
             onClick={onClose}
-            className="flex h-9 w-9 items-center justify-center rounded-full text-muted hover:bg-sage-light hover:text-forest"
+            disabled={isSaving}
+            className="flex h-9 w-9 items-center justify-center rounded-full text-muted hover:bg-sage-light hover:text-forest disabled:opacity-60"
           >
             <X size={18} aria-hidden="true" />
           </button>
         </div>
-
-        <form onSubmit={handleSubmit} noValidate className="mt-5 grid gap-4 sm:grid-cols-2">
-          <Field id="name" label="Product Name" error={errors.name} className="sm:col-span-2">
-            <input
-              id="name"
-              name="name"
-              type="text"
-              value={form.name}
-              onChange={handleChange}
-              placeholder="e.g. Fresh Milk"
-              aria-invalid={Boolean(errors.name)}
-              className={inputClasses}
-            />
-          </Field>
-
-          <Field id="category" label="Category" error={errors.category}>
-            <select
-              id="category"
-              name="category"
-              value={form.category}
-              onChange={handleChange}
-              aria-invalid={Boolean(errors.category)}
-              className={inputClasses}
-            >
-              <option value="">Select category</option>
-              {listedCategories.map((name) => (
-                <option key={name} value={name}>
-                  {name}
-                </option>
-              ))}
-              <option value={OTHER_CATEGORY}>Other (add new category)</option>
-            </select>
-          </Field>
-
-          <Field id="unit" label="Unit" error={errors.unit}>
-            <select
-              id="unit"
-              name="unit"
-              value={form.unit}
-              onChange={handleChange}
-              aria-invalid={Boolean(errors.unit)}
-              className={inputClasses}
-            >
-              <option value="">Select unit</option>
-              {units.map((name) => (
-                <option key={name} value={name}>
-                  {name}
-                </option>
-              ))}
-            </select>
-          </Field>
-
-          {/* Only appears when "Other" is chosen */}
-          {form.category === OTHER_CATEGORY && (
-            <Field
-              id="customCategory"
-              label="New Category Name"
-              error={errors.customCategory}
-              hint="This category will be added to your category list and filters."
-              className="sm:col-span-2"
-            >
-              <input
-                id="customCategory"
-                name="customCategory"
-                type="text"
-                maxLength={30}
-                value={form.customCategory}
-                onChange={handleChange}
-                placeholder="e.g. Snacks"
-                autoFocus
-                aria-invalid={Boolean(errors.customCategory)}
-                className={inputClasses}
-              />
-            </Field>
-          )}
-
-          <Field id="price" label="Selling Price (₹)" error={errors.price}>
-            <input
-              id="price"
-              name="price"
-              type="number"
-              min="0"
-              step="0.01"
-              value={form.price}
-              onChange={handleChange}
-              placeholder="e.g. 56"
-              aria-invalid={Boolean(errors.price)}
-              className={inputClasses}
-            />
-          </Field>
-
-          <Field id="quantity" label="Available Quantity" error={errors.quantity}>
-            <input
-              id="quantity"
-              name="quantity"
-              type="number"
-              min="0"
-              step="1"
-              value={form.quantity}
-              onChange={handleChange}
-              placeholder="e.g. 120"
-              aria-invalid={Boolean(errors.quantity)}
-              className={inputClasses}
-            />
-          </Field>
-
-          <Field
-            id="lowStockThreshold"
-            label="Low-Stock Threshold"
-            error={errors.lowStockThreshold}
-            hint="The product is marked Low Stock when its quantity is at or below this number."
-            className="sm:col-span-2"
-          >
-            <input
-              id="lowStockThreshold"
-              name="lowStockThreshold"
-              type="number"
-              min="0"
-              step="1"
-              value={form.lowStockThreshold}
-              onChange={handleChange}
-              placeholder="e.g. 50"
-              aria-invalid={Boolean(errors.lowStockThreshold)}
-              className={inputClasses}
-            />
-          </Field>
-
-          {errors.form && (
-            <p role="alert" className="text-sm text-danger-text sm:col-span-2">
-              {errors.form}
-            </p>
-          )}
-
-          <div className="mt-2 flex justify-end gap-2 sm:col-span-2">
-            <button
-              type="button"
-              onClick={onClose}
-              className="rounded-full border border-line px-5 py-2 text-sm font-medium text-ink transition-colors hover:bg-cream"
-            >
-              Cancel
-            </button>
+        <form onSubmit={handleSubmit} noValidate className="flex min-h-0 flex-col">
+          <div className="min-h-0 space-y-5 overflow-y-auto px-6 py-5">
+            {rows.map(({ draft, form, saved }, index) => (
+              <fieldset
+                key={draft?.id ?? 'product'}
+                data-product-form-row={index}
+                disabled={isSaving || saved}
+                className={fromBill ? 'min-w-0 rounded-xl border border-line px-4 pb-4 pt-2' : 'min-w-0'}
+              >
+                {fromBill && (
+                  <>
+                    <legend className="max-w-full break-words px-1 text-sm font-semibold text-ink">
+                      {draft.hint.text || `Bill item ${index + 1}`}
+                    </legend>
+                    <p className="mb-3 text-xs text-muted">
+                      {saved ? 'Added to Inventory' : [
+                        draft.quantity && `Bill quantity ${draft.quantity}`,
+                        !draft.mode && draft.priceTouched && `Bill rate ₹${draft.unitPrice}`,
+                      ].filter(Boolean).join(' · ')}
+                    </p>
+                  </>
+                )}
+                <ProductFields
+                  form={form}
+                  errors={errors[index] ?? {}}
+                  categories={categories}
+                  draft={draft}
+                  handleChange={(event) => handleChange(index, event)}
+                />
+                {errors[index]?.form && (
+                  <p role="alert" className="mt-3 text-sm text-danger-text">{errors[index].form}</p>
+                )}
+              </fieldset>
+            ))}
+          </div>
+          <div className="flex shrink-0 flex-wrap justify-end gap-2 border-t border-line px-6 py-4">
+            <button type="button" disabled={isSaving} onClick={onClose} className={actionButton}>Cancel</button>
             <button
               type="submit"
-              disabled={isSaving}
-              className="rounded-full bg-forest px-5 py-2 text-sm font-medium text-white transition-colors hover:bg-deep disabled:cursor-not-allowed disabled:opacity-60"
+              value="single"
+              disabled={isSaving || rows[0].saved}
+              className={rows.length > 1 ? actionButton : submitButton}
             >
-              {isSaving ? 'Saving...' : isEditing ? 'Save Changes' : 'Add Product'}
+              {isSaving && rows.length === 1 ? 'Saving...' : isEditing ? 'Save Changes' : rows.length > 1 ? 'Add this product' : 'Add Product'}
             </button>
+            {rows.length > 1 && (
+              <button type="submit" value="all" disabled={isSaving} className={submitButton}>
+                {isSaving ? 'Saving...' : 'Add all products'}
+              </button>
+            )}
           </div>
         </form>
       </div>

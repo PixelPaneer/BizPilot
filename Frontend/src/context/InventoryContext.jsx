@@ -68,10 +68,10 @@ export function InventoryProvider({ children }) {
 
   // The functions below return a promise. They throw an ApiRequestError when the server
   // rejects the change, so the pop-up that called them can show the message.
-  async function addProduct(productData) {
+  async function addProduct(productData, { showStockAlert = true } = {}) {
     const product = await apiRequest('/products', { method: 'POST', body: productData })
     setLoadedProducts((current) => [product, ...current])
-    alertIfWorse(null, product)
+    if (showStockAlert) alertIfWorse(null, product)
     return product
   }
 

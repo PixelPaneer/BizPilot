@@ -45,8 +45,18 @@ function ReadInputPanel({ disabled = false, onDraft }) {
   const [seconds, setSeconds] = useState(0)
   const [readingWhat, setReadingWhat] = useState('')
   const [billKind, setBillKind] = useState('auto')
+  const [cameraOpen, setCameraOpen] = useState(false)
+  const [cameraOpening, setCameraOpening] = useState(false)
+  const [cameraStream, setCameraStream] = useState(null)
+  const [cameraReady, setCameraReady] = useState(false)
+  const [cameraError, setCameraError] = useState('')
+  const [capturedPhoto, setCapturedPhoto] = useState(null)
+  const [photoPreviewUrl, setPhotoPreviewUrl] = useState('')
   const recorderRef = useRef(null)
-  const cameraInput = useRef(null)
+  const cameraStreamRef = useRef(null)
+  const cameraRequestRef = useRef(0)
+  const cameraVideo = useRef(null)
+  const photoPreviewUrlRef = useRef(null)
   const photoInput = useRef(null)
   const audioInput = useRef(null)
   const onDraftRef = useRef(onDraft)
@@ -59,13 +69,100 @@ function ReadInputPanel({ disabled = false, onDraft }) {
   // Leaving the page while recording lets go of the microphone.
   useEffect(() => () => recorderRef.current?.cancel(), [])
 
+  // Stop the camera if the owner navigates away while its preview is open.
+  useEffect(() => () => {
+    cameraRequestRef.current += 1
+    cameraStreamRef.current?.getTracks().forEach((track) => track.stop())
+    if (photoPreviewUrlRef.current) URL.revokeObjectURL(photoPreviewUrlRef.current)
+  }, [])
+
+  useEffect(() => {
+    if (!cameraStream || !cameraVideo.current) return
+    const video = cameraVideo.current
+    video.srcObject = cameraStream
+    video.play().catch(() => {
+      setCameraError('Could not start the camera preview. Check browser permissions and try again.')
+    })
+    return () => {
+      video.srcObject = null
+    }
+  }, [cameraStream])
+
   useEffect(() => {
     if (status !== 'recording') return undefined
     const timer = setInterval(() => setSeconds((value) => value + 1), 1000)
     return () => clearInterval(timer)
   }, [status])
 
-  const busy = disabled || status !== 'idle'
+  const busy = disabled || status !== 'idle' || cameraOpening
+
+  function stopCamera() {
+    cameraStreamRef.current?.getTracks().forEach((track) => track.stop())
+    cameraStreamRef.current = null
+    setCameraStream(null)
+    setCameraReady(false)
+  }
+
+  function clearPhotoPreview() {
+    if (photoPreviewUrlRef.current) URL.revokeObjectURL(photoPreviewUrlRef.current)
+    photoPreviewUrlRef.current = null
+    setPhotoPreviewUrl('')
+    setCapturedPhoto(null)
+  }
+
+  function closeCamera() {
+    cameraRequestRef.current += 1
+    stopCamera()
+    clearPhotoPreview()
+    setCameraOpening(false)
+    setCameraOpen(false)
+    setCameraError('')
+  }
+
+  async function openCamera(isRetake = false) {
+    const requestId = ++cameraRequestRef.current
+    setError('')
+    setCameraError('')
+    setCameraReady(false)
+    setCameraOpening(true)
+    if (!navigator.mediaDevices?.getUserMedia) {
+      const message = 'Camera access is unavailable in this browser. Use Upload photo instead.'
+      if (isRetake) setCameraError(message)
+      else setError(message)
+      setCameraOpening(false)
+      return
+    }
+
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({
+        audio: false,
+        video: { facingMode: { ideal: 'environment' } },
+      })
+      if (cameraRequestRef.current !== requestId) {
+        stream.getTracks().forEach((track) => track.stop())
+        return
+      }
+      if (isRetake) clearPhotoPreview()
+      cameraStreamRef.current = stream
+      setCameraStream(stream)
+      setCameraOpen(true)
+    } catch (caught) {
+      const message =
+        caught?.name === 'NotAllowedError' || caught?.name === 'SecurityError'
+          ? 'Camera access was blocked. Allow camera access for this site, then try again.'
+          : caught?.name === 'NotFoundError' || caught?.name === 'OverconstrainedError'
+            ? 'No camera was found on this device. Use Upload photo instead.'
+            : caught?.name === 'NotReadableError'
+              ? 'The camera is being used by another app. Close it and try again.'
+              : 'Could not open the camera. Check browser permissions and try again.'
+      if (cameraRequestRef.current === requestId) {
+        if (isRetake) setCameraError(message)
+        else setError(message)
+      }
+    } finally {
+      if (cameraRequestRef.current === requestId) setCameraOpening(false)
+    }
+  }
 
   async function read(input, origin) {
     setStatus('reading')
@@ -81,9 +178,7 @@ function ReadInputPanel({ disabled = false, onDraft }) {
     }
   }
 
-  async function handlePhoto(event) {
-    const file = event.target.files?.[0]
-    event.target.value = '' // so choosing the same picture again still works
+  async function processPhoto(file) {
     if (!file) return
     setStatus('reading')
     setReadingWhat('your bill')
@@ -95,6 +190,45 @@ function ReadInputPanel({ disabled = false, onDraft }) {
       setError(describeReadError(caught))
       setStatus('idle')
     }
+  }
+
+  function handlePhoto(event) {
+    const file = event.target.files?.[0]
+    event.target.value = '' // so choosing the same picture again still works
+    processPhoto(file)
+  }
+
+  async function takeCameraPhoto() {
+    const video = cameraVideo.current
+    if (!video?.videoWidth || !video.videoHeight) {
+      setCameraError('Wait for the camera preview, then take the photo.')
+      return
+    }
+
+    const canvas = document.createElement('canvas')
+    canvas.width = video.videoWidth
+    canvas.height = video.videoHeight
+    canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height)
+    const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.9))
+    if (!blob) {
+      setCameraError('Could not capture the photo. Please try again.')
+      return
+    }
+
+    const photo = new File([blob], 'bill.jpg', { type: 'image/jpeg' })
+    const previewUrl = URL.createObjectURL(photo)
+    stopCamera()
+    photoPreviewUrlRef.current = previewUrl
+    setCapturedPhoto(photo)
+    setPhotoPreviewUrl(previewUrl)
+    setCameraError('')
+  }
+
+  async function useCapturedPhoto() {
+    if (!capturedPhoto) return
+    const photo = capturedPhoto
+    closeCamera()
+    await processPhoto(photo)
   }
 
   function handleAudioFile(event) {
@@ -166,7 +300,7 @@ function ReadInputPanel({ disabled = false, onDraft }) {
             </span>
           </span>
           <span className="flex flex-wrap gap-2">
-            <button type="button" disabled={busy} onClick={() => cameraInput.current?.click()} className={smallButton}>
+            <button type="button" disabled={busy} onClick={openCamera} className={smallButton}>
               <Camera size={14} aria-hidden="true" />
               Take photo
             </button>
@@ -194,16 +328,6 @@ function ReadInputPanel({ disabled = false, onDraft }) {
               </button>
             ))}
           </span>
-          {/* `capture` opens the camera on a phone; on a computer it is the same as choosing a file. */}
-          <input
-            ref={cameraInput}
-            type="file"
-            accept="image/*"
-            capture="environment"
-            hidden
-            aria-label="Take a photo of a bill"
-            onChange={handlePhoto}
-          />
           <input
             ref={photoInput}
             type="file"
@@ -272,6 +396,86 @@ function ReadInputPanel({ disabled = false, onDraft }) {
         <p role="alert" className="mt-3 text-sm text-danger-text">
           {error}
         </p>
+      )}
+      {cameraOpen && (
+        <div
+          className="fixed inset-0 z-[70] flex items-center justify-center bg-ink/70 p-4"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget) closeCamera()
+          }}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="camera-dialog-title"
+            className="w-full max-w-2xl rounded-2xl bg-white p-5 shadow-xl"
+          >
+            <h2 id="camera-dialog-title" className="text-lg font-semibold text-ink">
+              {capturedPhoto ? 'Review your photo' : 'Take a photo of the bill'}
+            </h2>
+            {capturedPhoto ? (
+              <img
+                src={photoPreviewUrl}
+                alt="Preview of the captured bill photo"
+                className="mt-4 max-h-[65dvh] w-full rounded-xl bg-ink object-contain"
+              />
+            ) : (
+              <>
+                <video
+                  ref={cameraVideo}
+                  autoPlay
+                  playsInline
+                  muted
+                  onLoadedMetadata={() => setCameraReady(true)}
+                  className="mt-4 max-h-[65dvh] w-full rounded-xl bg-ink object-contain"
+                />
+              </>
+            )}
+            {cameraOpening && (
+              <p role="status" className="mt-3 text-sm text-muted">
+                Opening camera...
+              </p>
+            )}
+            {cameraError && (
+              <p role="alert" className="mt-3 text-sm text-danger-text">
+                {cameraError}
+              </p>
+            )}
+            <div className="mt-4 flex justify-end gap-2">
+              <button type="button" onClick={closeCamera} className={smallButton}>
+                Cancel
+              </button>
+              {capturedPhoto ? (
+                <>
+                  <button
+                    type="button"
+                    disabled={cameraOpening || disabled}
+                    onClick={() => openCamera(true)}
+                    className={smallButton}
+                  >
+                    Retake photo
+                  </button>
+                  <button
+                    type="button"
+                    onClick={useCapturedPhoto}
+                    className="rounded-full bg-forest px-4 py-2 text-sm font-medium text-white hover:bg-deep"
+                  >
+                    Use photo
+                  </button>
+                </>
+              ) : (
+                <button
+                  type="button"
+                  disabled={!cameraReady || disabled || cameraOpening}
+                  onClick={takeCameraPhoto}
+                  className="rounded-full bg-forest px-4 py-2 text-sm font-medium text-white hover:bg-deep disabled:cursor-not-allowed disabled:opacity-60"
+                >
+                  Capture photo
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
       )}
     </div>
   )

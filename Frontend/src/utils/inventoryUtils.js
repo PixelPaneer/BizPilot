@@ -72,6 +72,13 @@ const categoryEmoji = {
   Vegetables: '🥬',
   Meat: '🍗',
   Beverages: '🧃',
+  Medicine: '💊',
+  Hardware: '🔧',
+  Snacks: '🍿',
+  'Staples & Grains': '🌾',
+  Household: '🧹',
+  'Personal Care': '🧴',
+  Stationery: '📚',
   Other: '📦',
 }
 

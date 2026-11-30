@@ -7,6 +7,7 @@ import {
   availableEntryLines,
   getDraftImportError,
   getMoveBlockedReason,
+  isUnmatchedBillItem,
   placeLine,
   splitDraft,
 } from '../../utils/stockEntry'
@@ -24,7 +25,7 @@ const plural = (count, word) => `${count} ${word}${count === 1 ? '' : 's'}`
 // below it. Type items into either list, or read a voice note or a bill photo: a note that mixes both
 // ("5 Maggi bika, Parle-G 50 aaye") fills both lists at once. Each list has its own total and Confirm,
 // and nothing is saved until Confirm.
-function UpdateStockPage({ products, isLoading, loadError, onRefresh, onNavigate }) {
+function UpdateStockPage({ products, isLoading, loadError, onRefresh, onNavigate, onAddBillProducts }) {
   const sales = useEntrySection({ mode: 'sale', products, onRefresh })
   const purchases = useEntrySection({ mode: 'purchase', products, onRefresh })
   // Lines read from a note or bill whose kind (sale or purchase) could not be told. Nothing is guessed:
@@ -32,6 +33,35 @@ function UpdateStockPage({ products, isLoading, loadError, onRefresh, onNavigate
   const [unsure, setUnsure] = useState([])
   const [draftWarnings, setDraftWarnings] = useState([])
   const [draftNote, setDraftNote] = useState('')
+  const billItems = [
+    ...(sales.phase === 'editing' ? sales.lines.map((line) => ({ ...line, mode: 'sale' })) : []),
+    ...(purchases.phase === 'editing' ? purchases.lines.map((line) => ({ ...line, mode: 'purchase' })) : []),
+    ...unsure,
+  ].filter(isUnmatchedBillItem)
+  const unresolvedDescriptions = new Set(
+    [...sales.lines, ...purchases.lines, ...unsure]
+      .filter((line) => !line.productId && line.hint)
+      .map((line) => `“${line.hint.text}” could not be matched to a product.`),
+  )
+  const visibleWarnings = draftWarnings.filter(
+    (warning) => !warning.endsWith('could not be matched to a product.') || unresolvedDescriptions.has(warning),
+  )
+
+  function addBillProduct(lineId) {
+    const selected = billItems.find((line) => line.id === lineId)
+    if (!selected) return
+
+    onAddBillProducts([selected, ...billItems.filter((line) => line.id !== lineId)], (line, product) => {
+      if (line.mode) {
+        const section = line.mode === 'sale' ? sales : purchases
+        section.selectProduct(line.id, product.id, product)
+      } else {
+        setUnsure((current) => current.map((item) =>
+          item.id === line.id && !item.productId ? { ...item, productId: product.id } : item,
+        ))
+      }
+    })
+  }
 
   function applyDraft(draft, origin) {
     const found = splitDraft(draft, products, origin)
@@ -84,23 +114,17 @@ function UpdateStockPage({ products, isLoading, loadError, onRefresh, onNavigate
       </p>
     )
   }
-  if (products.length === 0) {
-    return (
-      <div className={cardClasses}>
-        <p className="text-sm text-muted">
-          Your inventory is empty. Add products first, then come back to record sales and
-          purchases.
-        </p>
-        <button type="button" onClick={() => onNavigate('inventory')} className={`${primaryButton} mt-4`}>
-          Go to inventory
-        </button>
-      </div>
-    )
-  }
-
   return (
     <div className="space-y-5">
       <section aria-label="Add items" className={cardClasses}>
+        {products.length === 0 && (
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+            <p className="text-sm text-muted">Scan a bill to add your first products, or add them in Inventory.</p>
+            <button type="button" onClick={() => onNavigate('inventory')} className={primaryButton}>
+              Go to Inventory
+            </button>
+          </div>
+        )}
         <ReadInputPanel
           disabled={sales.phase === 'saving' || purchases.phase === 'saving'}
           onDraft={applyDraft}
@@ -140,6 +164,11 @@ function UpdateStockPage({ products, isLoading, loadError, onRefresh, onNavigate
                       )}
                     </span>
                     <span className="flex gap-2">
+                      {onAddBillProducts && isUnmatchedBillItem(line) && (
+                        <button type="button" onClick={() => addBillProduct(line.id)} className={choiceButton}>
+                          Add this product
+                        </button>
+                      )}
                       <button
                         type="button"
                         disabled={!availableEntryLines(sales)}
@@ -164,14 +193,14 @@ function UpdateStockPage({ products, isLoading, loadError, onRefresh, onNavigate
           </div>
         )}
 
-        {draftWarnings.length > 0 && (
+        {visibleWarnings.length > 0 && (
           <div role="status" className="mt-4 rounded-xl border border-warn-bar bg-warn-bg p-4 text-sm text-warn-text">
             <p className="flex items-center gap-2 font-semibold">
               <TriangleAlert size={16} aria-hidden="true" />
               Check every line before you confirm
             </p>
             <ul className="mt-2 list-disc space-y-1 pl-5">
-              {draftWarnings.map((warning, index) => (
+              {visibleWarnings.map((warning, index) => (
                 <li key={`${index}-${warning}`}>{warning}</li>
               ))}
             </ul>
@@ -184,6 +213,7 @@ function UpdateStockPage({ products, isLoading, loadError, onRefresh, onNavigate
         products={products}
         onNavigate={onNavigate}
         onMove={(line) => move(line, sales)}
+        onAddBillProduct={onAddBillProducts && addBillProduct}
         moveBlockedReason={getMoveBlockedReason(purchases)}
       />
       <EntrySection
@@ -191,6 +221,7 @@ function UpdateStockPage({ products, isLoading, loadError, onRefresh, onNavigate
         products={products}
         onNavigate={onNavigate}
         onMove={(line) => move(line, purchases)}
+        onAddBillProduct={onAddBillProducts && addBillProduct}
         moveBlockedReason={getMoveBlockedReason(sales)}
       />
     </div>

@@ -51,6 +51,23 @@ export function emptyLine() {
   return { id: newId(), productId: '', quantity: '', unitPrice: '', priceTouched: false }
 }
 
+export function isUnmatchedBillItem(line) {
+  return !line.productId && line.hint?.origin === 'photo'
+}
+
+export function billProductDefaults(line, units) {
+  const unit = line.hint.unit?.trim().toLowerCase()
+  const rate = line.priceTouched ? line.unitPrice : ''
+  const description = line.hint.text?.trim() ?? ''
+  return {
+    name: description === 'Unclear product' ? '' : description,
+    unit: units.find((value) => value.toLowerCase() === unit) ?? '',
+    price: line.mode === 'sale' ? rate : '',
+    costPrice: line.mode === 'purchase' ? rate : '',
+    quantity: '0',
+  }
+}
+
 // The price a line starts with when a product is picked (the owner can change it).
 export function defaultPrice(product, mode) {
   if (!product) return ''

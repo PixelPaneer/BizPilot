@@ -1,7 +1,7 @@
 import { ChevronRight, Package, Trophy } from 'lucide-react'
 import { formatNumber } from '../../utils/salesUtils'
 import { Card, CardHeader } from './SalesUI'
-import { CATEGORY_COLORS, FALLBACK_COLOR } from './salesConstants'
+import { getCategoryColor } from './salesConstants'
 
 const headCell =
   'px-3 py-2.5 whitespace-nowrap first:rounded-l-lg last:rounded-r-lg'
@@ -27,7 +27,7 @@ function CategoryPill({ category }) {
     <span className="inline-flex items-center gap-1.5 rounded-full bg-[#F3EFE6] px-2.5 py-1 text-xs font-medium text-[#5E655F]">
       <span
         className="h-1.5 w-1.5 rounded-full"
-        style={{ backgroundColor: CATEGORY_COLORS[category] ?? FALLBACK_COLOR }}
+        style={{ backgroundColor: getCategoryColor(category) }}
       />
       {category}
     </span>
@@ -35,12 +35,12 @@ function CategoryPill({ category }) {
 }
 
 function ProductCell({ name, category }) {
-  const color = CATEGORY_COLORS[category] ?? FALLBACK_COLOR
+  const color = getCategoryColor(category)
   return (
     <div className="flex items-center gap-3">
       <span
         className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-xs font-semibold text-[#244F3D]"
-        style={{ backgroundColor: `${color}33` }}
+        style={{ backgroundColor: `color-mix(in srgb, ${color} 20%, transparent)` }}
       >
         {name.charAt(0)}
       </span>

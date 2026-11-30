@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import {
   MAX_LINES,
+  billProductDefaults,
   buildPayload,
   defaultPrice,
   placeLine,
@@ -10,6 +11,7 @@ import {
   getDraftImportError,
   getMoveBlockedReason,
   isBlankList,
+  isUnmatchedBillItem,
   lineTotal,
   oversoldLines,
   splitDraft,
@@ -270,6 +272,23 @@ test('an import must fit both lists before any of its lines can be added', () =>
   assert.match(getDraftImportError(draft, sales, { ...purchases, phase: 'saving' }), /finish saving/)
   assert.equal(getDraftImportError(draft, sales, { ...purchases, phase: 'done' }), '')
   assert.equal(getDraftImportError({ ...draft, purchase: [] }, sales, purchases), '')
+})
+
+test('bill product setup uses the proper rate and leaves the bill quantity in the draft', () => {
+  const draft = {
+    ...line('', '7', '12.50'),
+    priceTouched: true,
+    hint: { origin: 'photo', text: '  Demo Product  ', unit: 'l' },
+  }
+  const units = ['piece', 'L']
+  assert.equal(isUnmatchedBillItem(draft), true)
+  assert.equal(isUnmatchedBillItem({ ...draft, productId: 'saved' }), false)
+  assert.equal(isUnmatchedBillItem({ ...draft, hint: { origin: 'voice' } }), false)
+  assert.deepEqual(billProductDefaults({ ...draft, mode: 'purchase' }, units), {
+    name: 'Demo Product', unit: 'L', quantity: '0', price: '', costPrice: '12.50',
+  })
+  assert.equal(billProductDefaults({ ...draft, mode: 'sale' }, units).price, '12.50')
+  assert.equal(billProductDefaults(draft, units).price, '')
 })
 
 test('the source says how the list was made', () => {

@@ -60,11 +60,11 @@ export function useEntrySection({ mode, products, onRefresh }) {
     setUndo(null)
   }
 
-  function selectProduct(lineId, productId) {
-    const product = productsById.get(productId)
+  function selectProduct(lineId, productId, createdProduct) {
+    const product = createdProduct ?? productsById.get(productId)
     changeDraft((current) =>
       current.map((line) => {
-        if (line.id !== lineId) return line
+        if (line.id !== lineId || (createdProduct && line.productId)) return line
         // A price that was typed, spoken or printed on the bill stays when the product is chosen.
         const keepPrice = line.priceTouched && line.unitPrice !== ''
         return {
