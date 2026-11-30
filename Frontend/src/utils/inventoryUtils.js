@@ -1,4 +1,4 @@
-import { defaultCategories, OTHER_CATEGORY } from '../data/products'
+import { defaultCategories, OTHER_CATEGORY } from '../data/products.js'
 
 export function getStockStatus(product) {
   if (product.quantity === 0) return 'out-of-stock'
@@ -79,11 +79,19 @@ const categoryEmoji = {
   Household: '🧹',
   'Personal Care': '🧴',
   Stationery: '📚',
+  Sweets: '🍬',
+  Cookies: '🍪',
+  Bread: '🥖',
+  Cakes: '🎂',
+  Biscuits: '🥠',
+  Noodles: '🍜',
+  Pantry: '🥫',
+  Others: '🛍️',
   Other: '📦',
 }
 
 export function getCategoryEmoji(category) {
-  return categoryEmoji[category] ?? '📦'
+  return categoryEmoji[category] ?? '🏷️'
 }
 
 export function getCategoryOptions(products) {

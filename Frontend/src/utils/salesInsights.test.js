@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { getCategoryColor } from '../components/sales/salesConstants.js'
 import { defaultCategories } from '../data/products.js'
+import { getCategoryEmoji } from './inventoryUtils.js'
 import { getTopCategorySales } from './salesInsights.js'
 
 const categories = [
@@ -50,4 +51,27 @@ test('gives custom categories stable, non-gray colors', () => {
   assert.equal(getCategoryColor('Fresh Produce'), firstColor)
   assert.notEqual(firstColor, secondColor)
   assert.notEqual(firstColor, '#B9B2A5')
+})
+
+test('uses specific icons for catalog categories and a tag for unknown custom categories', () => {
+  const catalogIcons = {
+    Sweets: '🍬',
+    Cookies: '🍪',
+    Bread: '🥖',
+    Cakes: '🎂',
+    Biscuits: '🥠',
+    Noodles: '🍜',
+    Pantry: '🥫',
+    Others: '🛍️',
+  }
+
+  for (const [category, emoji] of Object.entries(catalogIcons)) {
+    assert.equal(getCategoryEmoji(category), emoji)
+  }
+
+  for (const category of defaultCategories) {
+    assert.notEqual(getCategoryEmoji(category), '🏷️')
+  }
+  assert.equal(getCategoryEmoji('Other'), '📦')
+  assert.equal(getCategoryEmoji('Custom category'), '🏷️')
 })
