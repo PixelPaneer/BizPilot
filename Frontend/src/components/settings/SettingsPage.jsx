@@ -20,7 +20,6 @@ import "./SettingsPage.css";
 
 function SettingsPage({
   language,
-  onLanguageChange,
   t = {}
 }) {
   const [activeSection, setActiveSection] = useState("Business Profile");
@@ -53,7 +52,7 @@ function SettingsPage({
     },
     {
       name: "Update FAQs",
-      label: "Update FAQs",
+      label: t.updateFAQs || "Update FAQs",
       icon: HelpCircle
     }
   ];
@@ -107,7 +106,6 @@ function SettingsPage({
             ) : activeSection === "Language & Preferences" ? (
               <LanguagePreferences
                 language={language}
-                onLanguageChange={onLanguageChange}
               />
 
             ) : activeSection === "Notifications & Reports" ? (
@@ -117,7 +115,7 @@ function SettingsPage({
               <AccountSecurity language={language} />
 
             ) : activeSection === "Update FAQs" ? (
-              <UpdateFAQs />
+              <UpdateFAQs language={language} />
 
             ) : null}
 

@@ -14,23 +14,12 @@ import NotFoundPage from './components/NotFoundPage'
 import ProductInventory from './components/ProductInventory'
 import Sidebar from './components/Sidebar'
 import SignIn from './SignIn'
-import { translations } from './context/language'
+import { useLanguage } from './context/LanguageContext'
 import { currentUser } from './data/user'
 import { pages } from './data/pages'
 import { getStockStatus, getGreeting } from './utils/inventoryUtils'
 
 const SalesInsightsPage = lazy(() => import('./components/sales/SalesInsightsPage'))
-const LANGUAGE_PREFERENCES_KEY = 'bizpilot-language-preferences'
-
-function getSavedLanguage() {
-  try {
-    const saved = JSON.parse(localStorage.getItem(LANGUAGE_PREFERENCES_KEY) || '{}')
-    return translations[saved.language] ? saved.language : 'English'
-  } catch (error) {
-    console.error('Unable to read language preferences from local storage.', error)
-    return 'English'
-  }
-}
 
 function needsAttention(product) {
   const status = getStockStatus(product)
@@ -68,7 +57,7 @@ function App() {
   const [period, setPeriod] = useState('month')
   const [isSidebarOpen, setIsSidebarOpen] = useState(false)
   const [requestedProductId, setRequestedProductId] = useState(null)
-  const [language, setLanguage] = useState(getSavedLanguage)
+  const { language, t } = useLanguage()
 
   useEffect(() => {
     if (!isSidebarOpen) return
@@ -265,8 +254,7 @@ function App() {
         element={protectedPage(renderDashboardPage(
           <SettingsPage
             language={language}
-            onLanguageChange={setLanguage}
-            t={translations[language] ?? translations.English}
+            t={t}
           />,
         ))}
       />

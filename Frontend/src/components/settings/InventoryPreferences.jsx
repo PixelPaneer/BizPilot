@@ -74,10 +74,26 @@ function InventoryPreferences({ language = "English" }) {
   const [preferences, setPreferences] = useState(() => {
     try {
       const saved = localStorage.getItem("bizpilot-inventory-preferences");
-      return saved
-        ? { ...defaultPreferences, ...JSON.parse(saved) }
-        : defaultPreferences;
-    } catch {
+      if (!saved) return defaultPreferences;
+
+      const parsed = JSON.parse(saved);
+      if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+        return defaultPreferences;
+      }
+
+      return {
+        stockAlerts: typeof parsed.stockAlerts === "boolean"
+          ? parsed.stockAlerts
+          : defaultPreferences.stockAlerts,
+        lowStockAlerts: typeof parsed.lowStockAlerts === "boolean"
+          ? parsed.lowStockAlerts
+          : defaultPreferences.lowStockAlerts,
+        outOfStockAlerts: typeof parsed.outOfStockAlerts === "boolean"
+          ? parsed.outOfStockAlerts
+          : defaultPreferences.outOfStockAlerts,
+      };
+    } catch (error) {
+      console.error("Unable to read inventory preferences from local storage.", error);
       return defaultPreferences;
     }
   });
@@ -103,7 +119,8 @@ function InventoryPreferences({ language = "English" }) {
 
       setSavedPreferences(preferences);
       setMessage(t.success);
-    } catch {
+    } catch (error) {
+      console.error("Unable to save inventory preferences.", error);
       setMessage(t.error);
     }
   };

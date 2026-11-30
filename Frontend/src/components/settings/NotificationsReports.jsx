@@ -22,8 +22,10 @@ const translations = {
     weekly: "Weekly",
     monthly: "Monthly",
     save: "Save Changes",
-    cancel: "Reset",
+    cancel: "Cancel",
     saved: "Notification preferences saved successfully!",
+    error: "Unable to save notification preferences.",
+    toggle: (label) => `Toggle ${label}`,
   },
   Hindi: {
     title: "सूचनाएं और रिपोर्ट",
@@ -44,8 +46,10 @@ const translations = {
     weekly: "साप्ताहिक",
     monthly: "मासिक",
     save: "बदलाव सेव करें",
-    cancel: "रीसेट करें",
+    cancel: "रद्द करें",
     saved: "नोटिफिकेशन सेटिंग सेव हो गई!",
+    error: "नोटिफिकेशन सेटिंग सेव नहीं हो पाई।",
+    toggle: (label) => `${label} टॉगल करें`,
   },
   Hinglish: {
     title: "Notifications & Reports",
@@ -66,8 +70,10 @@ const translations = {
     weekly: "Weekly",
     monthly: "Monthly",
     save: "Save Changes",
-    cancel: "Reset",
+    cancel: "Cancel Karein",
     saved: "Notification preferences successfully save ho gayi!",
+    error: "Notification preferences save nahi ho payi.",
+    toggle: (label) => `${label} toggle karein`,
   },
 };
 
@@ -85,9 +91,18 @@ function getSavedPreferences() {
       localStorage.getItem("bizpilot-notification-preferences") || "{}"
     );
 
+    if (!saved || typeof saved !== "object" || Array.isArray(saved)) {
+      return defaultPreferences;
+    }
+
     return {
-      ...defaultPreferences,
-      ...saved,
+      inApp: typeof saved.inApp === "boolean" ? saved.inApp : defaultPreferences.inApp,
+      email: typeof saved.email === "boolean" ? saved.email : defaultPreferences.email,
+      lowStock: typeof saved.lowStock === "boolean" ? saved.lowStock : defaultPreferences.lowStock,
+      outOfStock: typeof saved.outOfStock === "boolean" ? saved.outOfStock : defaultPreferences.outOfStock,
+      frequency: ["Daily", "Weekly", "Monthly"].includes(saved.frequency)
+        ? saved.frequency
+        : defaultPreferences.frequency,
     };
   } catch (error) {
     console.error("Unable to read notification preferences from local storage.", error);
@@ -99,6 +114,7 @@ function NotificationsReports({ language = "English" }) {
   const t = translations[language] || translations.English;
 
   const [preferences, setPreferences] = useState(getSavedPreferences);
+  const [savedPreferences, setSavedPreferences] = useState(preferences);
   const [message, setMessage] = useState("");
 
   const handleToggle = (field) => {
@@ -110,15 +126,21 @@ function NotificationsReports({ language = "English" }) {
   };
 
   const handleSave = () => {
-    localStorage.setItem(
-      "bizpilot-notification-preferences",
-      JSON.stringify(preferences)
-    );
-    setMessage(t.saved);
+    try {
+      localStorage.setItem(
+        "bizpilot-notification-preferences",
+        JSON.stringify(preferences)
+      );
+      setSavedPreferences(preferences);
+      setMessage(t.saved);
+    } catch (error) {
+      console.error("Unable to save notification preferences.", error);
+      setMessage(t.error);
+    }
   };
 
-  const handleReset = () => {
-    setPreferences(defaultPreferences);
+  const handleCancel = () => {
+    setPreferences(savedPreferences);
     setMessage("");
   };
 
@@ -186,7 +208,7 @@ function NotificationsReports({ language = "English" }) {
                   preferences[option.key] ? "enabled" : ""
                 }`}
                 onClick={() => handleToggle(option.key)}
-                aria-label={`Toggle ${option.title}`}
+                aria-label={t.toggle(option.title)}
                 aria-pressed={preferences[option.key]}
               >
                 <span />
@@ -237,7 +259,7 @@ function NotificationsReports({ language = "English" }) {
         <button
           type="button"
           className="notification-reset-btn"
-          onClick={handleReset}
+          onClick={handleCancel}
         >
           <RotateCcw size={16} />
           {t.cancel}

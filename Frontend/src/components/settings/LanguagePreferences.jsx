@@ -8,14 +8,8 @@ import {
   RotateCcw
 } from "lucide-react";
 
-import { applyTheme } from "../../utils/theme";
+import { useLanguage } from "../../context/LanguageContext";
 import "./LanguagePreferences.css";
-
-const defaultPreferences = {
-  language: "English",
-  theme: "Light",
-  dateFormat: "DD/MM/YYYY"
-};
 
 const translations = {
   English: {
@@ -29,6 +23,7 @@ const translations = {
     dark: "Dark Theme",
     dateFormat: "Date Format",
     dateDescription: "Select your preferred date display format.",
+    datePreview: "Preview:",
     cancel: "Cancel",
     save: "Save Changes",
     success: "Language and preferences saved successfully!",
@@ -46,6 +41,7 @@ const translations = {
     dark: "डार्क थीम",
     dateFormat: "तारीख का प्रारूप",
     dateDescription: "तारीख दिखाने का पसंदीदा प्रारूप चुनें।",
+    datePreview: "पूर्वावलोकन:",
     cancel: "रद्द करें",
     save: "बदलाव सेव करें",
     success: "भाषा और प्राथमिकताएँ सफलतापूर्वक सेव हो गईं!",
@@ -63,6 +59,7 @@ const translations = {
     dark: "Dark Theme",
     dateFormat: "Date Format",
     dateDescription: "Apna preferred date display format select karein.",
+    datePreview: "Preview:",
     cancel: "Cancel Karein",
     save: "Changes Save Karein",
     success: "Language aur preferences successfully save ho gayi!",
@@ -70,56 +67,30 @@ const translations = {
   }
 };
 
-function LanguagePreferences({ language = "English", onLanguageChange }) {
+function LanguagePreferences({ language = "English" }) {
   const t = translations[language] || translations.English;
-
-  const [preferences, setPreferences] = useState(() => {
-    try {
-      const saved = localStorage.getItem("bizpilot-language-preferences");
-      const parsed = saved ? JSON.parse(saved) : {};
-      return {
-        ...defaultPreferences,
-        ...parsed,
-        theme: parsed.theme === "Dark" ? "Dark" : "Light",
-      };
-    } catch (error) {
-      console.error("Unable to read language and appearance preferences from local storage.", error);
-      return defaultPreferences;
-    }
-  });
-
-  const [savedPreferences, setSavedPreferences] = useState(preferences);
+  const {
+    preferences,
+    updatePreferences,
+    savePreferences,
+    cancelPreferences,
+  } = useLanguage();
   const [message, setMessage] = useState("");
+  const datePreview = {
+    "DD/MM/YYYY": "01/11/2026",
+    "MM/DD/YYYY": "11/01/2026",
+    "YYYY-MM-DD": "2026-11-01",
+  }[preferences.dateFormat];
 
   const handleChange = (name, value) => {
-    setPreferences((prev) => ({
-      ...prev,
-      [name]: value
-    }));
-
+    updatePreferences({ [name]: value });
     setMessage("");
   };
 
   const handleSave = () => {
     try {
-      localStorage.setItem(
-        "bizpilot-language-preferences",
-        JSON.stringify(preferences)
-      );
-
-      applyTheme(preferences.theme);
-
-      setSavedPreferences(preferences);
-
-      if (onLanguageChange) {
-        onLanguageChange(preferences.language);
-      }
-
-      const selectedTranslation =
-        translations[preferences.language] || translations.English;
-
-      setMessage(selectedTranslation.success);
-
+      savePreferences();
+      setMessage((translations[preferences.language] || translations.English).success);
     } catch (error) {
       console.error("Unable to save language and appearance preferences.", error);
       setMessage(t.error);
@@ -127,7 +98,7 @@ function LanguagePreferences({ language = "English", onLanguageChange }) {
   };
 
   const handleCancel = () => {
-    setPreferences(savedPreferences);
+    cancelPreferences();
     setMessage("");
   };
 
@@ -260,6 +231,9 @@ function LanguagePreferences({ language = "English", onLanguageChange }) {
           </option>
         </select>
 
+        <p className="date-format-preview">
+          {t.datePreview} <strong>{datePreview}</strong>
+        </p>
       </div>
 
       {/* Message */}

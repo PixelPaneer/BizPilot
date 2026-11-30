@@ -4,7 +4,7 @@ export function applyTheme(theme) {
   document.documentElement.dataset.theme = theme === 'Dark' ? 'dark' : 'light'
   document.querySelector('meta[name="theme-color"]')?.setAttribute(
     'content',
-    theme === 'Dark' ? '#19231e' : '#f6f1e7',
+    theme === 'Dark' ? '#252a26' : '#f6f1e7',
   )
 }
 

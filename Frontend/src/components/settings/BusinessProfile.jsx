@@ -142,10 +142,21 @@ function BusinessProfile({ language = "English" }) {
   const [formData, setFormData] = useState(() => {
     try {
       const saved = localStorage.getItem("bizpilot-profile");
-      return saved
-        ? { ...defaultProfile, ...JSON.parse(saved) }
-        : defaultProfile;
-    } catch {
+      if (!saved) return defaultProfile;
+
+      const parsed = JSON.parse(saved);
+      if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+        return defaultProfile;
+      }
+
+      return Object.fromEntries(
+        Object.entries(defaultProfile).map(([field, fallback]) => [
+          field,
+          typeof parsed[field] === "string" ? parsed[field] : fallback
+        ])
+      );
+    } catch (error) {
+      console.error("Unable to read business profile from local storage.", error);
       return defaultProfile;
     }
   });
@@ -241,7 +252,8 @@ function BusinessProfile({ language = "English" }) {
 
       setSavedData(formData);
       setMessage(t.success);
-    } catch {
+    } catch (error) {
+      console.error("Unable to save business profile.", error);
       setMessage(t.saveError);
     }
   };

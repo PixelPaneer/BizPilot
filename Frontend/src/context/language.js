@@ -38,7 +38,8 @@ export const translations = {
     outOfStock: "Out-of-stock Alerts",
     appearance: "Appearance",
     dateFormat: "Date Format",
-    language: "Dashboard Language"
+    language: "Dashboard Language",
+    updateFAQs: "Update FAQs"
   },
 
   Hindi: {
@@ -80,7 +81,8 @@ export const translations = {
     outOfStock: "स्टॉक समाप्त अलर्ट",
     appearance: "दिखावट",
     dateFormat: "तारीख का प्रारूप",
-    language: "डैशबोर्ड की भाषा"
+    language: "डैशबोर्ड की भाषा",
+    updateFAQs: "अक्सर पूछे जाने वाले प्रश्न"
   },
 
   Hinglish: {
@@ -122,6 +124,7 @@ export const translations = {
     outOfStock: "Out-of-stock Alerts",
     appearance: "Appearance",
     dateFormat: "Date Format",
-    language: "Dashboard ki Language"
+    language: "Dashboard ki Language",
+    updateFAQs: "FAQs Update Karein"
   }
 };
