@@ -97,6 +97,8 @@ def test_a_purchase_is_read_and_matched_to_the_catalog():
     assert body["type"] == "PURCHASE"
     line = body["lines"][0]
     assert line["quantity"] == 50
+    assert line["raw_text"] == "Parle-G 50 aur aaye"
+    assert line["product_name"] == "Parle-G"
     assert line["matched_product_id"] == "p-parle"
     assert line["matched_product_name"] == "Parle-G"
     assert line["candidates"][0]["product_id"] == "p-parle"
