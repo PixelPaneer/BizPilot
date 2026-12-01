@@ -74,15 +74,15 @@ function App() {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false)
   const [requestedProductId, setRequestedProductId] = useState(null)
   const [language, setLanguage] = useState(getSavedLanguage)
-  const [billProductFlow, setBillProductFlow] = useState(null)
-  const billInventoryRoute = location.pathname === '/inventory' &&
-    billProductFlow !== null && location.state?.billProductFlowId === billProductFlow.id
-  const activeBillFlow = useRef(null)
+  const [draftProductFlow, setBillProductFlow] = useState(null)
+  const draftInventoryRoute = location.pathname === '/inventory' &&
+    draftProductFlow !== null && location.state?.draftProductFlowId === draftProductFlow.id
+  const activeDraftFlow = useRef(null)
   useLayoutEffect(() => {
-    activeBillFlow.current = billInventoryRoute ? billProductFlow.id : null
-  }, [billInventoryRoute, billProductFlow])
+    activeDraftFlow.current = draftInventoryRoute ? draftProductFlow.id : null
+  }, [draftInventoryRoute, draftProductFlow])
 
-  if (!isAuthenticated && billProductFlow) setBillProductFlow(null)
+  if (!isAuthenticated && draftProductFlow) setBillProductFlow(null)
 
   // After sign-in, the language and theme saved on the server replace the copy kept in this
   // browser (so they follow the owner to another device). If the request fails, the browser's
@@ -133,26 +133,26 @@ function App() {
     setRequestedProductId(product.id)
   }
 
-  function openBillProducts(items, onCreated) {
+  function openDraftProducts(items, onCreated) {
     const id = newId()
     setBillProductFlow({ id, origin: location, items, onCreated, closed: false })
-    navigate('/inventory', { state: { billProductFlowId: id } })
+    navigate('/inventory', { state: { draftProductFlowId: id } })
   }
 
-  function closeBillProducts() {
-    if (activeBillFlow.current !== billProductFlow.id) return
+  function closeDraftProducts() {
+    if (activeDraftFlow.current !== draftProductFlow.id) return
     setBillProductFlow((current) => ({ ...current, closed: true }))
     navigate(-1)
   }
 
-  async function saveBillProduct(values, item) {
-    if (activeBillFlow.current !== billProductFlow.id) {
+  async function saveDraftProduct(values, item) {
+    if (activeDraftFlow.current !== draftProductFlow.id) {
       throw new Error('Return to the Add Product form to save the remaining items.')
     }
     const product = await addProduct(values, { showStockAlert: false })
-    billProductFlow.onCreated(item, product)
+    draftProductFlow.onCreated(item, product)
     setBillProductFlow((current) =>
-      current?.id === billProductFlow.id
+      current?.id === draftProductFlow.id
         ? { ...current, items: current.items.filter((line) => line.id !== item.id) }
         : current,
     )
@@ -297,7 +297,7 @@ function App() {
               loadError={loadError}
               onRefresh={refreshProducts}
               onNavigate={handleNavigate}
-              onAddBillProducts={openBillProducts}
+              onAddDraftProducts={openDraftProducts}
             />
           </div>
         </main>
@@ -335,8 +335,8 @@ function App() {
 
   return (
     <>
-      <div hidden={billInventoryRoute}>
-        <Routes location={billInventoryRoute ? billProductFlow.origin : location}>
+      <div hidden={draftInventoryRoute}>
+        <Routes location={draftInventoryRoute ? draftProductFlow.origin : location}>
           <Route path="/signIn" element={<SignIn onSignedIn={handleSignedIn} />} />
           <Route path="/forgotPassword" element={<ForgotPassword />} />
           <Route path="/" element={<Navigate to="/dashboard" replace />} />
@@ -371,16 +371,16 @@ function App() {
           />
         </Routes>
       </div>
-      {billInventoryRoute && (
+      {draftInventoryRoute && (
         <ProtectedRoute>
           {renderInventoryPage()}
-          {!billProductFlow.closed && billProductFlow.items.length > 0 && (
+          {!draftProductFlow.closed && draftProductFlow.items.length > 0 && (
             <ProductFormModal
-              key={billProductFlow.id}
+              key={draftProductFlow.id}
               categories={getCategoryOptions(products)}
-              draftProducts={billProductFlow.items}
-              onSave={saveBillProduct}
-              onClose={closeBillProducts}
+              draftProducts={draftProductFlow.items}
+              onSave={saveDraftProduct}
+              onClose={closeDraftProducts}
             />
           )}
         </ProtectedRoute>

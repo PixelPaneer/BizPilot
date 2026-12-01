@@ -51,16 +51,41 @@ export function emptyLine() {
   return { id: newId(), productId: '', quantity: '', unitPrice: '', priceTouched: false }
 }
 
-export function isUnmatchedBillItem(line) {
-  return !line.productId && line.hint?.origin === 'photo'
+export function isUnmatchedDraftItem(line) {
+  return !line.productId && (line.hint?.origin === 'photo' || line.hint?.origin === 'voice')
 }
 
-export function billProductDefaults(line, units) {
+// Older extractors can return only the spoken phrase. For a simple kilo transaction,
+// use the name only when the phrase agrees with the extracted quantity and unit.
+function voiceProductName(line, text) {
+  if (line.hint.unit?.trim().toLowerCase() !== 'kg') return ''
+  const transaction = text?.trim().match(
+    /^(\d+(?:\.\d+)?)\s+(?:kg|kilo)\s+([\p{L}\p{M}]+(?:[ -][\p{L}\p{M}]+)*?)\s+(?:bechi|becha|beche|bika|biki|bike|kharidi|khareedi|kharida|khareeda|kharide|khareede|kharid li|kharid liya|kharid liye)[.!?।]?$/iu,
+  )
+  if (!transaction || Number(transaction[1]) !== Number(line.quantity)) return ''
+  const name = transaction[2]
+  if (/\b(?:aur|and|rupaye|rupees|mein)\b/iu.test(name)) return ''
+  return name[0].toUpperCase() + name.slice(1)
+}
+
+export function draftProductName(line) {
+  const { productName, origin, text } = line.hint ?? {}
+  const name = productName?.trim()
+  if (name && name !== 'Unclear product') return name
+  if (origin === 'voice') return voiceProductName(line, text)
+  const description = origin === 'photo' ? text?.trim() : ''
+  return description && description !== 'Unclear product' ? description : ''
+}
+
+export function draftQuantityLabel(line) {
+  return line.quantity === '' ? '' : [line.quantity, line.hint?.unit].filter(Boolean).join(' ')
+}
+
+export function draftProductDefaults(line, units) {
   const unit = line.hint.unit?.trim().toLowerCase()
   const rate = line.priceTouched ? line.unitPrice : ''
-  const description = line.hint.text?.trim() ?? ''
   return {
-    name: description === 'Unclear product' ? '' : description,
+    name: draftProductName(line),
     unit: units.find((value) => value.toLowerCase() === unit) ?? '',
     price: line.mode === 'sale' ? rate : '',
     costPrice: line.mode === 'purchase' ? rate : '',
@@ -205,7 +230,7 @@ export function splitDraft(draft, products, origin) {
       // The catalog price depends on the kind, so a line of unknown kind has none until it is placed.
       unitPrice: hasPrice ? String(item.price) : kind ? defaultPrice(product, kind) : '',
       priceTouched: hasPrice,
-      hint: { origin, text: item.rawText, unit: item.unit ?? null, candidates },
+      hint: { origin, text: item.rawText, unit: item.unit ?? null, productName: item.productName, candidates },
     })
   }
 

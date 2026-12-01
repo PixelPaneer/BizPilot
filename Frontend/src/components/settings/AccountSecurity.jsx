@@ -36,6 +36,13 @@ const translations = {
     loggedIn: "Currently Logged In",
     save: "Update Password",
     saved: "Password updated successfully!",
+    show: "Show",
+    hide: "Hide",
+    desktop: "Desktop / Computer",
+    browserName: "Web Browser",
+    activeStatus: "Active",
+    twoFactorSaved: "Two-factor preference saved.",
+    twoFactorError: "Unable to save the two-factor preference.",
     mismatch: "New passwords do not match.",
     required: "Please fill in all password fields.",
     short: "Password must be at least 8 characters.",
@@ -65,6 +72,13 @@ const translations = {
     loggedIn: "अभी लॉगिन है",
     save: "पासवर्ड अपडेट करें",
     saved: "पासवर्ड सफलतापूर्वक अपडेट हुआ!",
+    show: "दिखाएँ",
+    hide: "छिपाएँ",
+    desktop: "डेस्कटॉप / कंप्यूटर",
+    browserName: "वेब ब्राउज़र",
+    activeStatus: "सक्रिय",
+    twoFactorSaved: "टू-फैक्टर प्राथमिकता सेव हो गई।",
+    twoFactorError: "टू-फैक्टर प्राथमिकता सेव नहीं हो पाई।",
     mismatch: "नए पासवर्ड मैच नहीं कर रहे हैं।",
     required: "कृपया सभी पासवर्ड फील्ड भरें।",
     short: "पासवर्ड कम से कम 8 अक्षरों का होना चाहिए।",
@@ -94,6 +108,13 @@ const translations = {
     loggedIn: "Currently Logged In",
     save: "Update Password",
     saved: "Password successfully update ho gaya!",
+    show: "Show",
+    hide: "Hide",
+    desktop: "Desktop / Computer",
+    browserName: "Web Browser",
+    activeStatus: "Active",
+    twoFactorSaved: "Two-factor preference save ho gayi.",
+    twoFactorError: "Two-factor preference save nahi ho payi.",
     mismatch: "New passwords match nahi kar rahe.",
     required: "Please saare password fields fill karein.",
     short: "Password minimum 8 characters ka hona chahiye.",
@@ -112,9 +133,15 @@ function AccountSecurity({ language = "English" }) {
 
   const [showPasswords, setShowPasswords] = useState(false);
   const [twoFactor, setTwoFactor] = useState(() => {
-    return localStorage.getItem("bizpilot-two-factor") === "true";
+    try {
+      return localStorage.getItem("bizpilot-two-factor") === "true";
+    } catch (error) {
+      console.error("Unable to read two-factor preference from local storage.", error);
+      return false;
+    }
   });
   const [message, setMessage] = useState("");
+  const [twoFactorMessage, setTwoFactorMessage] = useState("");
 
   const updatePasswordField = (field, value) => {
     setPasswords((previous) => ({
@@ -163,8 +190,14 @@ function AccountSecurity({ language = "English" }) {
 
   const handleTwoFactor = () => {
     const updatedValue = !twoFactor;
-    setTwoFactor(updatedValue);
-    localStorage.setItem("bizpilot-two-factor", String(updatedValue));
+    try {
+      localStorage.setItem("bizpilot-two-factor", String(updatedValue));
+      setTwoFactor(updatedValue);
+      setTwoFactorMessage(t.twoFactorSaved);
+    } catch (error) {
+      console.error("Unable to save two-factor preference.", error);
+      setTwoFactorMessage(t.twoFactorError);
+    }
   };
 
   const clearFields = () => {
@@ -218,7 +251,7 @@ function AccountSecurity({ language = "English" }) {
               onClick={() => setShowPasswords(!showPasswords)}
             >
               {showPasswords ? <EyeOff size={16} /> : <Eye size={16} />}
-              {showPasswords ? "Hide" : "Show"}
+              {showPasswords ? t.hide : t.show}
             </button>
           </div>
 
@@ -291,6 +324,11 @@ function AccountSecurity({ language = "English" }) {
             <span />
           </button>
         </div>
+        {twoFactorMessage && (
+          <p className="security-message" role="status">
+            {twoFactorMessage}
+          </p>
+        )}
       </section>
 
       <section className="security-card">
@@ -309,17 +347,17 @@ function AccountSecurity({ language = "English" }) {
 
           <div>
             <span>{t.device}</span>
-            <strong>Desktop / Computer</strong>
+            <strong>{t.desktop}</strong>
           </div>
 
           <div>
             <span>{t.browser}</span>
-            <strong>Web Browser</strong>
+            <strong>{t.browserName}</strong>
           </div>
 
           <div>
             <span>{t.status}</span>
-            <strong className="session-status">Active</strong>
+            <strong className="session-status">{t.activeStatus}</strong>
           </div>
         </div>
       </section>

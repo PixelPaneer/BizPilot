@@ -30,8 +30,10 @@ const translations = {
     weekly: "Weekly",
     monthly: "Monthly",
     save: "Save Changes",
-    cancel: "Reset",
+    cancel: "Cancel",
     saved: "Notification preferences saved successfully!",
+    error: "Unable to save notification preferences.",
+    toggle: (label) => `Toggle ${label}`,
   },
   Hindi: {
     title: "सूचनाएं और रिपोर्ट",
@@ -52,8 +54,10 @@ const translations = {
     weekly: "साप्ताहिक",
     monthly: "मासिक",
     save: "बदलाव सेव करें",
-    cancel: "रीसेट करें",
+    cancel: "रद्द करें",
     saved: "नोटिफिकेशन सेटिंग सेव हो गई!",
+    error: "नोटिफिकेशन सेटिंग सेव नहीं हो पाई।",
+    toggle: (label) => `${label} टॉगल करें`,
   },
   Hinglish: {
     title: "Notifications & Reports",
@@ -74,17 +78,11 @@ const translations = {
     weekly: "Weekly",
     monthly: "Monthly",
     save: "Save Changes",
-    cancel: "Reset",
+    cancel: "Cancel Karein",
     saved: "Notification preferences successfully save ho gayi!",
+    error: "Notification preferences save nahi ho payi.",
+    toggle: (label) => `${label} toggle karein`,
   },
-};
-
-const defaultPreferences = {
-  inApp: true,
-  email: true,
-  lowStock: true,
-  outOfStock: true,
-  frequency: "Weekly",
 };
 
 async function loadNotificationPreferences() {
@@ -95,6 +93,7 @@ function NotificationsReportsForm({ language = "English", initial }) {
   const t = translations[language] || translations.English;
 
   const [preferences, setPreferences] = useState(initial);
+  const [savedPreferences, setSavedPreferences] = useState(initial);
   const [message, setMessage] = useState("");
 
   const handleToggle = (field) => {
@@ -108,16 +107,19 @@ function NotificationsReportsForm({ language = "English", initial }) {
   const handleSave = async () => {
     try {
       const saved = await saveSettings(fromNotificationPreferences(preferences));
+      const next = toNotificationPreferences(saved);
 
-      setPreferences(toNotificationPreferences(saved));
+      setPreferences(next);
+      setSavedPreferences(next);
       setMessage(t.saved);
     } catch (error) {
-      setMessage(error.message);
+      console.error("Unable to save notification preferences.", error);
+      setMessage(`${t.error} ${error.message}`);
     }
   };
 
-  const handleReset = () => {
-    setPreferences(defaultPreferences);
+  const handleCancel = () => {
+    setPreferences(savedPreferences);
     setMessage("");
   };
 
@@ -185,7 +187,7 @@ function NotificationsReportsForm({ language = "English", initial }) {
                   preferences[option.key] ? "enabled" : ""
                 }`}
                 onClick={() => handleToggle(option.key)}
-                aria-label={`Toggle ${option.title}`}
+                aria-label={t.toggle(option.title)}
                 aria-pressed={preferences[option.key]}
               >
                 <span />
@@ -236,7 +238,7 @@ function NotificationsReportsForm({ language = "English", initial }) {
         <button
           type="button"
           className="notification-reset-btn"
-          onClick={handleReset}
+          onClick={handleCancel}
         >
           <RotateCcw size={16} />
           {t.cancel}

@@ -31,6 +31,7 @@ const translations = {
     dark: "Dark Theme",
     dateFormat: "Date Format",
     dateDescription: "Select your preferred date display format.",
+    datePreview: "Preview:",
     cancel: "Cancel",
     save: "Save Changes",
     success: "Language and preferences saved successfully!",
@@ -48,6 +49,7 @@ const translations = {
     dark: "डार्क थीम",
     dateFormat: "तारीख का प्रारूप",
     dateDescription: "तारीख दिखाने का पसंदीदा प्रारूप चुनें।",
+    datePreview: "पूर्वावलोकन:",
     cancel: "रद्द करें",
     save: "बदलाव सेव करें",
     success: "भाषा और प्राथमिकताएँ सफलतापूर्वक सेव हो गईं!",
@@ -65,6 +67,7 @@ const translations = {
     dark: "Dark Theme",
     dateFormat: "Date Format",
     dateDescription: "Apna preferred date display format select karein.",
+    datePreview: "Preview:",
     cancel: "Cancel Karein",
     save: "Changes Save Karein",
     success: "Language aur preferences successfully save ho gayi!",
@@ -96,6 +99,11 @@ function LanguagePreferencesForm({ language = "English", onLanguageChange, initi
 
   const [savedPreferences, setSavedPreferences] = useState(preferences);
   const [message, setMessage] = useState("");
+  const datePreview = {
+    "DD/MM/YYYY": "01/11/2026",
+    "MM/DD/YYYY": "11/01/2026",
+    "YYYY-MM-DD": "2026-11-01",
+  }[preferences.dateFormat];
 
   const handleChange = (name, value) => {
     setPreferences((prev) => ({
@@ -267,6 +275,9 @@ function LanguagePreferencesForm({ language = "English", onLanguageChange, initi
           </option>
         </select>
 
+        <p className="date-format-preview">
+          {t.datePreview} <strong>{datePreview}</strong>
+        </p>
       </div>
 
       {/* Message */}
