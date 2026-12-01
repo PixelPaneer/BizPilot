@@ -145,6 +145,7 @@ if (!process.env.TEST_DATABASE_URL) {
 
   test("revenue compares this period so far with the same stretch of the previous one", async () => {
     for (const [period, unit] of [
+      ["today", "day"],
       ["this_week", "week"],
       ["this_month", "month"],
       ["this_year", "year"],
@@ -196,7 +197,7 @@ if (!process.env.TEST_DATABASE_URL) {
   });
 
   test("the period must be one of the supported values", async () => {
-    for (const bad of ["today", "month", "THIS_MONTH", "all"]) {
+    for (const bad of ["day", "month", "THIS_MONTH", "all"]) {
       const response = await summary(bad);
       assert.equal(response.status, 400, bad);
       assert.equal(response.body.code, "VALIDATION_ERROR");

@@ -4,6 +4,7 @@ import { pool } from "../config/db.js";
 // "previous" is the same stretch of the previous week/month/year, so a half-finished month is
 // compared with the first half of last month, not with all of it.
 export const PERIODS = {
+  today: { truncate: "day", back: "1 day" },
   this_week: { truncate: "week", back: "1 week" },
   this_month: { truncate: "month", back: "1 month" },
   this_year: { truncate: "year", back: "1 year" },

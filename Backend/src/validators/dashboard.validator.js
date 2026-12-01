@@ -2,7 +2,7 @@ import { query } from "express-validator";
 import { validate } from "../middleware/validate.middleware.js";
 
 export const validateSummaryQuery = [
-  query("period").optional().isIn(["this_week", "this_month", "this_year"]),
+  query("period").optional().isIn(["today", "this_week", "this_month", "this_year"]),
   validate,
 ];
 
