@@ -2,7 +2,9 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import {
   MAX_LINES,
-  billProductDefaults,
+  draftProductDefaults,
+  draftProductName,
+  draftQuantityLabel,
   buildPayload,
   defaultPrice,
   placeLine,
@@ -11,7 +13,7 @@ import {
   getDraftImportError,
   getMoveBlockedReason,
   isBlankList,
-  isUnmatchedBillItem,
+  isUnmatchedDraftItem,
   lineTotal,
   oversoldLines,
   splitDraft,
@@ -281,14 +283,57 @@ test('bill product setup uses the proper rate and leaves the bill quantity in th
     hint: { origin: 'photo', text: '  Demo Product  ', unit: 'l' },
   }
   const units = ['piece', 'L']
-  assert.equal(isUnmatchedBillItem(draft), true)
-  assert.equal(isUnmatchedBillItem({ ...draft, productId: 'saved' }), false)
-  assert.equal(isUnmatchedBillItem({ ...draft, hint: { origin: 'voice' } }), false)
-  assert.deepEqual(billProductDefaults({ ...draft, mode: 'purchase' }, units), {
+  assert.equal(isUnmatchedDraftItem(draft), true)
+  assert.equal(isUnmatchedDraftItem({ ...draft, productId: 'saved' }), false)
+  assert.equal(isUnmatchedDraftItem({ ...draft, hint: { origin: 'voice' } }), true)
+  assert.deepEqual(draftProductDefaults({ ...draft, mode: 'purchase' }, units), {
     name: 'Demo Product', unit: 'L', quantity: '0', price: '', costPrice: '12.50',
   })
-  assert.equal(billProductDefaults({ ...draft, mode: 'sale' }, units).price, '12.50')
-  assert.equal(billProductDefaults(draft, units).price, '')
+  assert.equal(draftProductDefaults({ ...draft, mode: 'sale' }, units).price, '12.50')
+  assert.equal(draftProductDefaults(draft, units).price, '')
+  const [voiceLine] = splitDraft({ type: 'SALE', lines: [{
+    rawText: 'Sold seven Demo Products for 12.50 each', productName: 'Demo Product',
+    quantity: 7, unit: 'l', price: 12.5,
+  }] }, [], 'voice').sale
+  assert.equal(voiceLine.hint.text, 'Sold seven Demo Products for 12.50 each')
+  assert.deepEqual(draftProductDefaults({ ...voiceLine, mode: 'sale' }, units), {
+    name: 'Demo Product', unit: 'L', quantity: '0', price: '12.5', costPrice: '',
+  })
+})
+
+test('voice review separates the product name from its quantity and spoken phrase', () => {
+  const [item] = splitDraft(draft([draftLine({
+    rawText: '5 kilo besan laddu beche', productName: 'Besan Laddu', quantity: 5, unit: 'kg',
+  })]), [], 'voice').sale
+  assert.equal(draftProductName(item), 'Besan Laddu')
+  assert.equal(draftQuantityLabel(item), '5 kg')
+})
+
+test('older voice drafts can name a simple kilo sale without guessing from other phrases', () => {
+  const fromVoice = (rawText, quantity = 5) => splitDraft(draft([draftLine({
+    rawText, quantity, unit: 'kg',
+  })]), [], 'voice').sale[0]
+
+  for (const phrase of ['5 kilo rasmalai bechi', '5 kg Rasmalai bechi']) {
+    const item = fromVoice(phrase)
+    assert.equal(draftProductName(item), 'Rasmalai')
+    assert.equal(draftProductDefaults(item, ['kg']).name, 'Rasmalai')
+    assert.equal(draftQuantityLabel(item), '5 kg')
+  }
+  assert.equal(draftProductName(fromVoice('5 kg Rasmalai bechi', 4)), '')
+  assert.equal(draftProductName(fromVoice('5 kg rasmalai aur laddu bechi')), '')
+  assert.equal(draftProductName(fromVoice('5 kg rasmalai 300 rupaye mein bechi')), '')
+})
+
+test('an older voice purchase prefills the product without adding opening stock', () => {
+  const [item] = splitDraft({ type: 'PURCHASE', lines: [draftLine({
+    type: 'PURCHASE', rawText: '4 kilo Rasmalai kharidi', quantity: 4, unit: 'kg', price: 300,
+  })] }, [], 'voice').purchase
+
+  assert.equal(draftQuantityLabel(item), '4 kg')
+  assert.deepEqual(draftProductDefaults({ ...item, mode: 'purchase' }, ['kg']), {
+    name: 'Rasmalai', unit: 'kg', quantity: '0', price: '', costPrice: '300',
+  })
 })
 
 test('the source says how the list was made', () => {

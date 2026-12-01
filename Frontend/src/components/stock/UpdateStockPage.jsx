@@ -5,9 +5,11 @@ import ReadInputPanel from './ReadInputPanel'
 import { formatCurrency } from '../../utils/inventoryUtils'
 import {
   availableEntryLines,
+  draftProductName,
+  draftQuantityLabel,
   getDraftImportError,
   getMoveBlockedReason,
-  isUnmatchedBillItem,
+  isUnmatchedDraftItem,
   placeLine,
   splitDraft,
 } from '../../utils/stockEntry'
@@ -20,12 +22,13 @@ const choiceButton =
   'rounded-full border border-forest px-3 py-1 text-xs font-medium text-forest transition-colors hover:bg-sage-light disabled:cursor-not-allowed disabled:opacity-60'
 
 const plural = (count, word) => `${count} ${word}${count === 1 ? '' : 's'}`
+const unmatchedWarning = (name) => `“${name}” could not be matched to a product.`
 
 // Update Stock: two lists on one page, Sales (stock goes down) on top and Purchases (stock goes up)
 // below it. Type items into either list, or read a voice note or a bill photo: a note that mixes both
 // ("5 Maggi bika, Parle-G 50 aaye") fills both lists at once. Each list has its own total and Confirm,
 // and nothing is saved until Confirm.
-function UpdateStockPage({ products, isLoading, loadError, onRefresh, onNavigate, onAddBillProducts }) {
+function UpdateStockPage({ products, isLoading, loadError, onRefresh, onNavigate, onAddDraftProducts }) {
   const sales = useEntrySection({ mode: 'sale', products, onRefresh })
   const purchases = useEntrySection({ mode: 'purchase', products, onRefresh })
   // Lines read from a note or bill whose kind (sale or purchase) could not be told. Nothing is guessed:
@@ -33,25 +36,28 @@ function UpdateStockPage({ products, isLoading, loadError, onRefresh, onNavigate
   const [unsure, setUnsure] = useState([])
   const [draftWarnings, setDraftWarnings] = useState([])
   const [draftNote, setDraftNote] = useState('')
-  const billItems = [
+  const draftItems = [
     ...(sales.phase === 'editing' ? sales.lines.map((line) => ({ ...line, mode: 'sale' })) : []),
     ...(purchases.phase === 'editing' ? purchases.lines.map((line) => ({ ...line, mode: 'purchase' })) : []),
     ...unsure,
-  ].filter(isUnmatchedBillItem)
+  ].filter(isUnmatchedDraftItem)
+  const reviewItems = onAddDraftProducts ? draftItems.filter((line) => line.mode) : []
+  const reviewWarnings = new Set(onAddDraftProducts ? draftItems.map((line) => unmatchedWarning(line.hint.text)) : [])
   const unresolvedDescriptions = new Set(
     [...sales.lines, ...purchases.lines, ...unsure]
       .filter((line) => !line.productId && line.hint)
-      .map((line) => `“${line.hint.text}” could not be matched to a product.`),
+      .map((line) => unmatchedWarning(line.hint.text)),
   )
   const visibleWarnings = draftWarnings.filter(
-    (warning) => !warning.endsWith('could not be matched to a product.') || unresolvedDescriptions.has(warning),
+    (warning) => !reviewWarnings.has(warning) &&
+      (!warning.endsWith('could not be matched to a product.') || unresolvedDescriptions.has(warning)),
   )
 
-  function addBillProduct(lineId) {
-    const selected = billItems.find((line) => line.id === lineId)
+  function addDraftProduct(lineId) {
+    const selected = draftItems.find((line) => line.id === lineId)
     if (!selected) return
 
-    onAddBillProducts([selected, ...billItems.filter((line) => line.id !== lineId)], (line, product) => {
+    onAddDraftProducts([selected, ...draftItems.filter((line) => line.id !== lineId)], (line, product) => {
       if (line.mode) {
         const section = line.mode === 'sale' ? sales : purchases
         section.selectProduct(line.id, product.id, product)
@@ -119,7 +125,7 @@ function UpdateStockPage({ products, isLoading, loadError, onRefresh, onNavigate
       <section aria-label="Add items" className={cardClasses}>
         {products.length === 0 && (
           <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-            <p className="text-sm text-muted">Scan a bill to add your first products, or add them in Inventory.</p>
+            <p className="text-sm text-muted">Scan a bill or use a voice note to add your first products.</p>
             <button type="button" onClick={() => onNavigate('inventory')} className={primaryButton}>
               Go to Inventory
             </button>
@@ -154,8 +160,8 @@ function UpdateStockPage({ products, isLoading, loadError, onRefresh, onNavigate
                     className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-white/70 px-3 py-2"
                   >
                     <span className="text-ink">
-                      <span className="font-medium">{product ? product.name : 'Unknown product'}</span>
-                      {line.quantity !== '' && ` × ${line.quantity}`}
+                      <span className="font-medium">{product?.name || draftProductName(line) || 'Unmatched item'}</span>
+                      {line.quantity !== '' && ` × ${draftQuantityLabel(line)}`}
                       {line.unitPrice !== '' && ` at ${formatCurrency(Number(line.unitPrice))}`}
                       {line.hint?.text && (
                         <span className="ml-2 text-xs text-muted">
@@ -164,8 +170,8 @@ function UpdateStockPage({ products, isLoading, loadError, onRefresh, onNavigate
                       )}
                     </span>
                     <span className="flex gap-2">
-                      {onAddBillProducts && isUnmatchedBillItem(line) && (
-                        <button type="button" onClick={() => addBillProduct(line.id)} className={choiceButton}>
+                      {onAddDraftProducts && isUnmatchedDraftItem(line) && (
+                        <button type="button" onClick={() => addDraftProduct(line.id)} className={choiceButton}>
                           Add this product
                         </button>
                       )}
@@ -193,17 +199,45 @@ function UpdateStockPage({ products, isLoading, loadError, onRefresh, onNavigate
           </div>
         )}
 
-        {visibleWarnings.length > 0 && (
-          <div role="status" className="mt-4 rounded-xl border border-warn-bar bg-warn-bg p-4 text-sm text-warn-text">
+        {(visibleWarnings.length > 0 || reviewItems.length > 0) && (
+          <div aria-label="Bill and voice review" className="mt-4 rounded-xl border border-warn-bar bg-warn-bg p-4 text-sm text-warn-text">
             <p className="flex items-center gap-2 font-semibold">
               <TriangleAlert size={16} aria-hidden="true" />
               Check every line before you confirm
             </p>
-            <ul className="mt-2 list-disc space-y-1 pl-5">
-              {visibleWarnings.map((warning, index) => (
-                <li key={`${index}-${warning}`}>{warning}</li>
-              ))}
-            </ul>
+            {visibleWarnings.length > 0 && (
+              <ul role="status" className="mt-2 list-disc space-y-1 pl-5">
+                {visibleWarnings.map((warning, index) => (
+                  <li key={`${index}-${warning}`}>{warning}</li>
+                ))}
+              </ul>
+            )}
+            {reviewItems.length > 0 && (
+              <ul className="mt-2 space-y-2">
+                {reviewItems.map((line) => {
+                  const name = draftProductName(line)
+                  const heard = line.hint.origin === 'voice' ? line.hint.text?.trim() : ''
+                  const quantity = draftQuantityLabel(line)
+                  return (
+                    <li key={line.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-white/70 px-3 py-2">
+                      <div className="min-w-0 break-words">
+                        <span>{name ? unmatchedWarning(name) : 'Choose or add a product for this item.'}</span>
+                        {!name && heard && <span className="block text-xs">Heard: “{heard}”</span>}
+                        {quantity && <span className="block text-xs">Quantity: {quantity}</span>}
+                      </div>
+                      <button
+                        type="button"
+                        aria-label={name ? `Add this product: ${name}` : undefined}
+                        onClick={() => addDraftProduct(line.id)}
+                        className={choiceButton}
+                      >
+                        Add this product
+                      </button>
+                    </li>
+                  )
+                })}
+              </ul>
+            )}
           </div>
         )}
       </section>
@@ -213,7 +247,7 @@ function UpdateStockPage({ products, isLoading, loadError, onRefresh, onNavigate
         products={products}
         onNavigate={onNavigate}
         onMove={(line) => move(line, sales)}
-        onAddBillProduct={onAddBillProducts && addBillProduct}
+        onAddDraftProduct={onAddDraftProducts && addDraftProduct}
         moveBlockedReason={getMoveBlockedReason(purchases)}
       />
       <EntrySection
@@ -221,7 +255,7 @@ function UpdateStockPage({ products, isLoading, loadError, onRefresh, onNavigate
         products={products}
         onNavigate={onNavigate}
         onMove={(line) => move(line, purchases)}
-        onAddBillProduct={onAddBillProducts && addBillProduct}
+        onAddDraftProduct={onAddDraftProducts && addDraftProduct}
         moveBlockedReason={getMoveBlockedReason(sales)}
       />
     </div>

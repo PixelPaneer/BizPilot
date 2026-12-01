@@ -1,7 +1,7 @@
 import { useEffect, useId, useState } from 'react'
 import { X } from 'lucide-react'
 import { units, OTHER_CATEGORY } from '../data/products'
-import { billProductDefaults } from '../utils/stockEntry'
+import { draftProductDefaults, draftProductName, draftQuantityLabel } from '../utils/stockEntry'
 import { useLockBodyScroll } from '../utils/useLockBodyScroll'
 
 const emptyForm = {
@@ -243,7 +243,7 @@ function ProductFields({ form, errors, categories, handleChange, draft }) {
         id={fieldId('quantity')}
         label={draft ? 'Opening Stock' : 'Available Quantity'}
         error={errors.quantity}
-        hint={draft ? 'Enter stock already on hand. Bill quantities stay in the stock draft.' : undefined}
+        hint={draft ? 'Enter stock already on hand before this transaction.' : undefined}
       >
         <input
           id={fieldId('quantity')}
@@ -291,16 +291,16 @@ const submitButton =
 
 function ProductFormModal({ product, draftProducts, categories = [], onSave, onClose }) {
   const isEditing = Boolean(product)
-  const fromBill = Boolean(draftProducts)
+  const fromDraft = Boolean(draftProducts)
   const [rows, setRows] = useState(() =>
     draftProducts
-      ? draftProducts.map((draft) => ({ draft, form: { ...emptyForm, ...billProductDefaults(draft, units) } }))
+      ? draftProducts.map((draft) => ({ draft, form: { ...emptyForm, ...draftProductDefaults(draft, units) } }))
       : [{ form: isEditing ? productToForm(product) : emptyForm }],
   )
   const [errors, setErrors] = useState({})
   const [isSaving, setIsSaving] = useState(false)
   const titleId = useId()
-  useLockBodyScroll(fromBill)
+  useLockBodyScroll(fromDraft)
 
   useEffect(() => {
     function handleKeyDown(event) {
@@ -354,7 +354,7 @@ function ProductFormModal({ product, draftProducts, categories = [], onSave, onC
             unit: form.unit,
             quantity: Number(form.quantity),
             lowStockThreshold: Number(form.lowStockThreshold),
-            ...(fromBill && form.costPrice !== '' ? { costPrice: Number(form.costPrice) } : {}),
+            ...(fromDraft && form.costPrice !== '' ? { costPrice: Number(form.costPrice) } : {}),
           }, draft)
           setRows((current) => current.map((row, position) => position === index ? { ...row, saved: true } : row))
         } catch (error) {
@@ -362,7 +362,7 @@ function ProductFormModal({ product, draftProducts, categories = [], onSave, onC
         }
       }
       setErrors(failures)
-      if (fromBill && Object.keys(failures).length === 0) onClose()
+      if (fromDraft && Object.keys(failures).length === 0) onClose()
       if (Object.keys(failures).length > 0) {
         document.querySelector(`[data-product-form-row="${Object.keys(failures)[0]}"]`)?.scrollIntoView({ block: 'nearest' })
       }
@@ -382,7 +382,7 @@ function ProductFormModal({ product, draftProducts, categories = [], onSave, onC
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        className={`flex max-h-[90dvh] w-full flex-col overflow-hidden rounded-2xl bg-white shadow-xl ${fromBill ? 'max-w-3xl' : 'max-w-lg'}`}
+        className={`flex max-h-[90dvh] w-full flex-col overflow-hidden rounded-2xl bg-white shadow-xl ${fromDraft ? 'max-w-3xl' : 'max-w-lg'}`}
       >
         <div className="flex shrink-0 items-center justify-between px-6 pt-6">
           <h2 id={titleId} className="text-xl font-semibold text-ink">{isEditing ? 'Edit Product' : 'Add Product'}</h2>
@@ -403,17 +403,17 @@ function ProductFormModal({ product, draftProducts, categories = [], onSave, onC
                 key={draft?.id ?? 'product'}
                 data-product-form-row={index}
                 disabled={isSaving || saved}
-                className={fromBill ? 'min-w-0 rounded-xl border border-line px-4 pb-4 pt-2' : 'min-w-0'}
+                className={fromDraft ? 'min-w-0 rounded-xl border border-line px-4 pb-4 pt-2' : 'min-w-0'}
               >
-                {fromBill && (
+                {fromDraft && (
                   <>
                     <legend className="max-w-full break-words px-1 text-sm font-semibold text-ink">
-                      {draft.hint.text || `Bill item ${index + 1}`}
+                      {draftProductName(draft) || `Draft item ${index + 1}`}
                     </legend>
                     <p className="mb-3 text-xs text-muted">
                       {saved ? 'Added to Inventory' : [
-                        draft.quantity && `Bill quantity ${draft.quantity}`,
-                        !draft.mode && draft.priceTouched && `Bill rate ₹${draft.unitPrice}`,
+                        draft.quantity && `${draft.mode === 'purchase' ? 'Purchase quantity' : draft.mode === 'sale' ? 'Sale quantity' : 'Draft quantity'}: ${draftQuantityLabel(draft)}`,
+                        !draft.mode && draft.priceTouched && `Extracted rate ₹${draft.unitPrice}`,
                       ].filter(Boolean).join(' · ')}
                     </p>
                   </>

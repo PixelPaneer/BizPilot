@@ -1,7 +1,7 @@
 import { Check, Plus, Trash2, TriangleAlert } from 'lucide-react'
 import ProductPicker from './ProductPicker'
 import { formatCurrency } from '../../utils/inventoryUtils'
-import { MAX_LINES, MODES, entryTotal, isBlankList, isUnmatchedBillItem, lineTotal } from '../../utils/stockEntry'
+import { MAX_LINES, MODES, entryTotal, isBlankList, isUnmatchedDraftItem, lineTotal } from '../../utils/stockEntry'
 
 const inputClasses =
   'w-full rounded-lg border bg-white px-3 py-2 text-sm text-ink placeholder:text-muted focus:border-forest focus:outline-none'
@@ -41,7 +41,7 @@ function SectionHeader({ mode }) {
 // One list on the Update Stock page: its lines to fill in and check, a total and its own Confirm button;
 // after saving, the result of that entry. `section` comes from useEntrySection.
 // The page passes a reason when the other list cannot accept moved lines.
-function EntrySection({ section, products, onNavigate, onMove, moveBlockedReason, onAddBillProduct }) {
+function EntrySection({ section, products, onNavigate, onMove, moveBlockedReason, onAddDraftProduct }) {
   const { mode, lines, errors, phase, showErrors, formError, shortages, result, undo } = section
   const isSale = mode === 'sale'
   const isSaving = phase === 'saving'
@@ -230,10 +230,10 @@ function EntrySection({ section, products, onNavigate, onMove, moveBlockedReason
                       ))}
                   </p>
                 )}
-                {onAddBillProduct && isUnmatchedBillItem(line) && (
+                {onAddDraftProduct && isUnmatchedDraftItem(line) && (
                   <button
                     type="button"
-                    onClick={() => onAddBillProduct(line.id)}
+                    onClick={() => onAddDraftProduct(line.id)}
                     disabled={isSaving}
                     className="mt-2 block rounded-full border border-forest px-3 py-1 text-xs font-medium text-forest hover:bg-sage-light disabled:opacity-60"
                   >
