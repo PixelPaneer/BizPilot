@@ -7,6 +7,7 @@ const EXTRACT_TIMEOUT_MS = 60000;
 const toLine = (line) => ({
   type: line.type ?? null, // this line's kind: SALE, PURCHASE, or null when the draft cannot tell
   rawText: line.raw_text,
+  ...(typeof line.product_name === "string" ? { productName: line.product_name } : {}),
   quantity: line.quantity,
   unit: line.unit,
   price: line.price,

@@ -38,6 +38,7 @@ if (!process.env.TEST_DATABASE_URL) {
       {
         type: "PURCHASE",
         raw_text: "Parle-G 50 aur aaye",
+        product_name: "Parle-G",
         quantity: 50,
         unit: null,
         price: null,
@@ -137,6 +138,7 @@ if (!process.env.TEST_DATABASE_URL) {
           {
             type: "PURCHASE",
             rawText: "Parle-G 50 aur aaye",
+            productName: "Parle-G",
             quantity: 50,
             unit: null,
             price: null,
