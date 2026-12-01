@@ -3,6 +3,7 @@ import { Calendar, ChevronDown } from 'lucide-react'
 import { useClickOutside } from '../utils/useClickOutside'
 
 const PERIODS = [
+  { value: 'day', label: 'Today' },
   { value: 'week', label: 'This Week' },
   { value: 'month', label: 'This Month' },
   { value: 'year', label: 'This Year' },

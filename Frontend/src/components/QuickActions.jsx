@@ -1,10 +1,9 @@
 import { Link } from 'react-router-dom'
-import { BarChart3, ChevronRight, Database, FileText, Plus } from 'lucide-react'
+import { BarChart3, ChevronRight, Database, Plus } from 'lucide-react'
 
 const actions = [
   { to: '/inventory?action=add', title: 'Add Product', text: 'Add a new product to your catalog', icon: Plus, tone: 'green' },
   { to: '/inventory/update-stock', title: 'Update Stock', text: 'Record stock in / out for your products', icon: Database, tone: 'gold' },
-  { to: '/inventory', title: 'Create Bill / PDF', text: 'Generate a bill for a sale', icon: FileText, tone: 'sage' },
   { to: '/analytics', title: 'View Analytics', text: 'Detailed sales and business insights', icon: BarChart3, tone: 'amber' },
 ]
 

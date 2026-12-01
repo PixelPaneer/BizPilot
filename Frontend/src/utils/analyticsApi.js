@@ -31,8 +31,12 @@ export function useAnalytics(endpoint, dateRange, pick) {
   return useLoad(load)
 }
 
-// The dashboard's period ("week", "month", "year") as analytics query parameters.
+// The dashboard's period ("day", "week", "month", "year") as analytics query parameters.
 export function dashboardPeriodParams(period) {
+  if (period === 'day') {
+    const today = toInputDate(new Date())
+    return { period: 'custom', startDate: today, endDate: today }
+  }
   if (period === 'week') return { period: 'last7' }
   if (period === 'year') {
     const today = new Date()

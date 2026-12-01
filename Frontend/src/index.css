@@ -389,7 +389,7 @@ button { font: inherit; cursor: pointer; }
 .tone--amber { background: var(--warning-soft); color: var(--warning); }
 
 /* Quick actions */
-.quick-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
+.quick-grid { display: grid; grid-template-columns: 1fr; gap: 16px; }
 .quick {
   display: flex; align-items: center; gap: 14px;
   padding: 16px 16px;

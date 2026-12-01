@@ -8,7 +8,7 @@ import { formatCurrency } from '../utils/inventoryUtils'
 const productsOf = (data) => data.products
 const suggestionsOf = (data) => data
 
-const PERIOD_LABELS = { week: 'the last 7 days', month: 'this month', year: 'this year' }
+const PERIOD_LABELS = { day: 'today', week: 'the last 7 days', month: 'this month', year: 'this year' }
 const SORT_LABELS = { units: 'Units', revenue: 'Revenue' }
 const REASONS = {
   OUT_OF_STOCK: { label: 'Out of stock', badge: 'badge--red' },
