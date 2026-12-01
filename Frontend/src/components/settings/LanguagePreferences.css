@@ -120,16 +120,17 @@
 }
 
 .dark-preview {
-  background: #1D2925;
+  background: #252A26;
+  border: 1px solid #4A534C;
 }
 
 .dark-preview span {
-  background: #53685D;
+  background: #323833;
 }
 
 .dark-preview span:first-child {
   width: 70%;
-  background: #A8B9A0;
+  background: #BFCBBC;
 }
 
 /* Date Format */
@@ -149,6 +150,17 @@
 .date-format-select:focus {
   outline: none;
   border-color: var(--forest-green);
+}
+
+.date-format-preview {
+  max-width: 350px;
+  margin-top: 9px;
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+
+.date-format-preview strong {
+  color: var(--text-primary);
 }
 
 /* Responsive */

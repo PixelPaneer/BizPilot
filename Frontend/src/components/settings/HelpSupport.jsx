@@ -222,7 +222,9 @@ function HelpSupport({ language = "English" }) {
         <h2>
           {language === "Hindi"
             ? "मदद और सहायता"
-            : "Help & Support"}
+            : language === "Hinglish"
+              ? "Help aur Support"
+              : "Help & Support"}
         </h2>
 
         <p>
@@ -312,7 +314,9 @@ function HelpSupport({ language = "English" }) {
           <h3>
             {language === "Hindi"
               ? "अभी भी मदद चाहिए?"
-              : "Still need help?"}
+              : language === "Hinglish"
+                ? "Abhi bhi help chahiye?"
+                : "Still need help?"}
           </h3>
           <p>
             {language === "Hindi"
