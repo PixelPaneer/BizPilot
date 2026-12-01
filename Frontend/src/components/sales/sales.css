@@ -113,3 +113,24 @@ html[data-theme="dark"] {
   background-color: var(--sales-surface);
   box-shadow: var(--sales-menu-shadow);
 }
+
+
+/* AI Business Insights card: every colour follows the light/dark theme */
+.ai-tile { border: 1px solid var(--sales-border); background-color: var(--sales-surface-raised); }
+.ai-outline-btn { border: 1px solid var(--sales-border); color: var(--sales-accent); }
+.ai-outline-btn:hover:not(:disabled) { background-color: var(--sales-surface-hover); }
+.ai-primary-btn { background-color: var(--sales-accent); color: var(--sales-accent-contrast); }
+.ai-primary-btn:hover:not(:disabled) { filter: brightness(1.08); }
+.ai-chip { background-color: var(--sales-accent-soft); color: var(--sales-accent); }
+.ai-chip:hover:not(:disabled) { filter: brightness(1.08); }
+.ai-input {
+  border: 1px solid var(--sales-border);
+  background-color: var(--sales-surface);
+  color: var(--sales-heading);
+}
+.ai-input::placeholder { color: var(--sales-muted); }
+.ai-input:focus { border-color: var(--sales-accent); outline: none; }
+.ai-skeleton { background-color: var(--sales-progress-track); }
+.ai-error { background-color: #fbede8; color: #8a3b25; }
+html[data-theme="dark"] .ai-error { background-color: rgb(201 89 77 / 18%); color: #f0b4a8; }
+.sales-border-top { border-color: var(--sales-border); }

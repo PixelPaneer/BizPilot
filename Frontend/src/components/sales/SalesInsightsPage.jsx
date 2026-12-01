@@ -86,7 +86,12 @@ export default function SalesInsightsPage() {
       <Reveal delay={80} className="relative z-20">
         <AiInsights key={dateRange.preset} period={dateRange.preset} />
       </Reveal>
-      <Reveal delay={160} className="relative z-20">
+            <Reveal delay={160}>
+        <Loaded load={revenue} label="revenue analysis">
+          {(data) => <RevenueAnalysis data={data} />}
+        </Loaded>
+      </Reveal>
+      <Reveal delay={240} className="relative z-20">
         <Loaded load={categories} label="sales by category">
           {(data) => (
             <SalesByCategory
@@ -97,12 +102,12 @@ export default function SalesInsightsPage() {
           )}
         </Loaded>
       </Reveal>
-      <Reveal delay={240}>
+      <Reveal delay={320}>
         <Loaded load={trend} label="the sales trend">
           {(data) => <SalesTrend data={data} />}
         </Loaded>
       </Reveal>
-      <Reveal delay={320} className="relative z-10">
+      <Reveal delay={400} className="relative z-10">
         <Loaded load={topSelling} label="top selling products">
           {(data) => (
             <TopSellingProducts
@@ -111,11 +116,6 @@ export default function SalesInsightsPage() {
               onDateRangeChange={setProductOverride}
             />
           )}
-        </Loaded>
-      </Reveal>
-      <Reveal delay={400}>
-        <Loaded load={revenue} label="revenue analysis">
-          {(data) => <RevenueAnalysis data={data} />}
         </Loaded>
       </Reveal>
     </div>
