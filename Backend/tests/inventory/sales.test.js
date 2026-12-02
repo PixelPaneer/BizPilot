@@ -131,6 +131,84 @@ if (!process.env.TEST_DATABASE_URL) {
     await pool.end();
   });
 
+  test("sale price review records the entered price with or without updating Inventory", async () => {
+    const productId = await addProduct({ name: "Milk", price: 135, quantity: 5 });
+    const lines = [{ productId, quantity: 1, unitPrice: 134 }];
+    const prices = [{ productId, catalogPrice: 135 }];
+    const catalogPrice = async () => (await request(app).get(`/api/v1/products/${productId}`)).body.data.price;
+
+    const warning = await sell(lines, { priceReview: { action: "keep", prices: [] } });
+    assert.equal(warning.status, 409);
+    assert.equal(warning.body.code, "SALE_PRICE_REVIEW_REQUIRED");
+    assert.deepEqual(warning.body.errors, [{ productId, productName: "Milk", catalogPrice: 135, unitPrice: 134 }]);
+    assert.equal(await count("sales"), 0);
+    assert.equal(await stockOf(productId), 5);
+
+    const keep = await sell(lines, { priceReview: { action: "keep", prices } });
+    assert.equal(keep.status, 201);
+    assert.equal(keep.body.data.totalAmount, 134);
+    assert.equal(await catalogPrice(), 135);
+
+    const idempotencyKey = randomUUID();
+    const payload = { idempotencyKey, priceReview: { action: "update", prices } };
+    const update = await sell(lines, payload);
+    assert.equal(update.status, 201);
+    assert.equal(update.body.data.totalAmount, 134);
+    assert.equal(await catalogPrice(), 134);
+    assert.equal((await sell(lines, payload)).status, 200);
+    assert.equal(await stockOf(productId), 3);
+
+    const analytics = await request(app).get("/api/v1/analytics/top-products");
+    assert.equal(analytics.body.data.products.find((product) => product.productId === productId).revenue, 268);
+  });
+
+  test("stale price approvals and insufficient stock cannot change catalog prices", async () => {
+    const productId = await addProduct({ name: "Milk", price: 135, quantity: 1 });
+    const otherId = await addProduct({ name: "Tea", price: 20, quantity: 3 });
+    const lines = [{ productId, quantity: 2, unitPrice: 134 }, { productId: otherId, quantity: 1, unitPrice: 19 }];
+    const prices = [{ productId, catalogPrice: 135 }, { productId: otherId, catalogPrice: 20 }];
+    assert.equal((await request(app).patch(`/api/v1/products/${otherId}`).send({ price: 21 })).status, 200);
+
+    const stale = await sell(lines, { priceReview: { action: "update", prices } });
+    assert.equal(stale.body.code, "SALE_PRICE_REVIEW_REQUIRED");
+    assert.deepEqual(stale.body.errors.map(({ catalogPrice }) => catalogPrice), [135, 21]);
+
+    const current = [{ productId, catalogPrice: 135 }, { productId: otherId, catalogPrice: 21 }];
+    const short = await sell(lines, { priceReview: { action: "update", prices: current } });
+    assert.equal(short.body.code, "INSUFFICIENT_STOCK");
+    assert.equal((await request(app).get(`/api/v1/products/${productId}`)).body.data.price, 135);
+    assert.equal((await request(app).get(`/api/v1/products/${otherId}`)).body.data.price, 21);
+    assert.equal(await count("sales"), 0);
+
+    const confirmed = await sell(lines, { allowOversell: true, priceReview: { action: "update", prices: current } });
+    assert.equal(confirmed.status, 201);
+    assert.equal((await request(app).get(`/api/v1/products/${productId}`)).body.data.price, 134);
+    assert.equal((await request(app).get(`/api/v1/products/${otherId}`)).body.data.price, 19);
+  });
+
+  test("one sale can update one catalog price while keeping another unchanged", async () => {
+    const milk = await addProduct({ name: "Milk", price: 135, quantity: 5 });
+    const tea = await addProduct({ name: "Tea", price: 95, quantity: 5 });
+    const lines = [{ productId: milk, quantity: 1, unitPrice: 134 }, { productId: tea, quantity: 1, unitPrice: 94 }];
+    const updateMilk = { productId: milk, catalogPrice: 135, action: "update" };
+    const keepTea = { productId: tea, catalogPrice: 95, action: "keep" };
+    const catalogPrice = async (id) => (await request(app).get(`/api/v1/products/${id}`)).body.data.price;
+
+    const partial = await sell(lines, { priceReview: { prices: [updateMilk] } });
+    assert.equal(partial.body.code, "SALE_PRICE_REVIEW_REQUIRED");
+    assert.equal(await count("sales"), 0);
+    assert.equal(await catalogPrice(milk), 135);
+    assert.equal((await sell(lines, { priceReview: { prices: [updateMilk, { ...keepTea, action: "invalid" }] } })).status, 400);
+
+    const sale = await sell(lines, { priceReview: { prices: [updateMilk, keepTea] } });
+    assert.equal(sale.status, 201);
+    assert.equal(sale.body.data.totalAmount, 228);
+    assert.equal(await catalogPrice(milk), 134);
+    assert.equal(await catalogPrice(tea), 95);
+    assert.equal(await stockOf(milk), 4);
+    assert.equal(await stockOf(tea), 4);
+  });
+
   test("recording a sale saves the sale, its lines, stock movements and an audit row", async () => {
     const a = await addProduct({ name: "Parle-G", price: 10, cost: 8, quantity: 50 });
     const b = await addProduct({ name: "Maggi", category: "Noodles", price: 14, quantity: 10 });
@@ -338,6 +416,48 @@ if (!process.env.TEST_DATABASE_URL) {
       `SELECT source FROM stock_movements WHERE movement_type IN ('SALE', 'PURCHASE') ORDER BY created_at, movement_id`
     );
     assert.deepEqual(movements.map((row) => row.source), ["VOICE", "OCR", "VOICE", "OCR", "MANUAL"]);
+  });
+
+  test("purchase price review applies per-product choices and records all entered costs", async () => {
+    const milk = await addProduct({ name: "Milk", cost: 80, quantity: 5 });
+    const tea = await addProduct({ name: "Tea", cost: 40, quantity: 8 });
+    const rice = await addProduct({ name: "Rice", quantity: 2 });
+    const lines = [
+      { productId: milk, quantity: 2, unitPrice: 82 },
+      { productId: tea, quantity: 3, unitPrice: 38 },
+      { productId: rice, quantity: 1, unitPrice: 60 },
+    ];
+    const warning = await buy(lines, { priceReview: { prices: [] } });
+    assert.equal(warning.status, 409);
+    assert.equal(warning.body.code, "PURCHASE_PRICE_REVIEW_REQUIRED");
+    assert.deepEqual(warning.body.errors, [
+      { productId: milk, productName: "Milk", catalogPrice: 80, unitPrice: 82 },
+      { productId: tea, productName: "Tea", catalogPrice: 40, unitPrice: 38 },
+    ]);
+    assert.equal(await count("purchase_batches"), 0);
+    assert.deepEqual(await Promise.all([milk, tea, rice].map(stockOf)), [5, 8, 2]);
+
+    const prices = [
+      { productId: milk, catalogPrice: 80, action: "update" },
+      { productId: tea, catalogPrice: 40, action: "keep" },
+    ];
+    assert.equal((await request(app).patch(`/api/v1/products/${tea}`).send({ costPrice: 41 })).status, 200);
+    const stale = await buy(lines, { priceReview: { prices } });
+    assert.equal(stale.body.code, "PURCHASE_PRICE_REVIEW_REQUIRED");
+    assert.equal(await count("purchase_batches"), 0);
+    prices[1].catalogPrice = 41;
+
+    const payload = { idempotencyKey: randomUUID(), priceReview: { prices } };
+    const confirmed = await buy(lines, payload);
+    assert.equal(confirmed.status, 201);
+    assert.equal(confirmed.body.data.totalAmount, 338);
+    assert.deepEqual(confirmed.body.data.lines.map(({ unitPrice }) => unitPrice), [82, 38, 60]);
+    assert.equal((await buy(lines, payload)).status, 200);
+    assert.deepEqual(await Promise.all([milk, tea, rice].map(stockOf)), [7, 11, 3]);
+    for (const [id, cost] of [[milk, 82], [tea, 41], [rice, 60]]) {
+      const response = await request(app).get(`/api/v1/products/${id}`);
+      assert.equal(response.body.data.costPrice, cost);
+    }
   });
 
   test("recording a purchase raises stock, sets the cost price and is idempotent", async () => {

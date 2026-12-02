@@ -6,7 +6,7 @@ export async function lockBusinessBills(client, businessId) {
   await client.query("SELECT pg_advisory_xact_lock(hashtext($1))", [businessId]);
 }
 
-// Loads (and row-locks the stock of) the products on a bill, in a fixed order.
+// Locks the catalog and stock rows on a bill in a fixed order, including during price review.
 export async function getProductsForBill(client, businessId, productIds) {
   const { rows } = await client.query(
     `SELECT p.product_id, p.product_name, p.category, p.selling_price, p.cost_price,
@@ -16,7 +16,7 @@ export async function getProductsForBill(client, businessId, productIds) {
          ON i.business_id = p.business_id AND i.product_id = p.product_id
       WHERE p.business_id = $1 AND p.product_id = ANY($2::uuid[]) AND p.is_active
       ORDER BY p.product_id
-        FOR UPDATE OF i`,
+        FOR UPDATE OF p, i`,
     [businessId, productIds]
   );
   return new Map(

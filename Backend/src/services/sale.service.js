@@ -1,6 +1,7 @@
 import { withTransaction } from "../config/db.js";
 import { BILL_SOURCE_LABELS } from "../constants/index.js";
 import { insertAuditLog } from "../models/audit.model.js";
+import { updateProductFields } from "../models/product.model.js";
 import {
   findSaleResponseByKey,
   getProductsForBill,
@@ -17,6 +18,7 @@ import { listSaleDeductions } from "../models/stockMovement.model.js";
 import { ApiError } from "../utils/ApiError.js";
 import { fromPaise, istDateCompact, lineTotalPaise, toMilli } from "../utils/money.js";
 import { applyStockChange } from "./stock.service.js";
+import { reviewBillPrices } from "./billPriceReview.js";
 
 function itemsText(count) {
   return `${count} item${count === 1 ? "" : "s"}`;
@@ -51,6 +53,8 @@ export async function recordSale(businessId, userId, payload) {
         "NOT_FOUND"
       );
     }
+
+    const priceUpdates = reviewBillPrices(lines, products, payload.priceReview, "sale");
 
     // A sale larger than the recorded stock is refused unless the owner explicitly allows it.
     const shortfalls = lines.filter(
@@ -98,6 +102,9 @@ export async function recordSale(businessId, userId, payload) {
         unitCost: product.costPrice,
         revenue: fromPaise(lineRevenues[index]),
       });
+      if (priceUpdates.has(line.productId)) {
+        await updateProductFields(client, businessId, line.productId, { price: line.unitPrice });
+      }
 
       // Take out what is actually in stock. If the shop's records were behind, stock goes to 0
       // and the difference is reported as a shortfall (stock never goes negative).
