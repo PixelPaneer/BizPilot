@@ -32,8 +32,11 @@ export async function getSummary(businessId, period) {
   };
 }
 
-export async function getActivity(businessId, limit) {
-  return { items: await listRecentActivity(businessId, limit) };
+export async function getActivity(businessId, limit, period, before) {
+  const items = await listRecentActivity(businessId, limit + 1, period, before);
+  const hasMore = items.length > limit;
+  if (hasMore) items.pop();
+  return { items, nextCursor: hasMore ? items.at(-1).id : null };
 }
 
 export async function getOwnerProfile(userId, businessId) {

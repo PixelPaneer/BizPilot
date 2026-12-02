@@ -363,8 +363,9 @@ export async function getTopProducts(
   const { rows } = await pool.query(
     `SELECT
        si.product_id,
-       si.product_name_snapshot AS product_name,
-       si.category_snapshot AS category,
+       p.is_active,
+       (ARRAY_AGG(si.product_name_snapshot ORDER BY s.sale_date DESC, si.sale_item_id DESC))[1] AS product_name,
+       (ARRAY_AGG(si.category_snapshot ORDER BY s.sale_date DESC, si.sale_item_id DESC))[1] AS category,
 
        SUM(si.quantity)::numeric(14,3)
          AS units_sold,
@@ -378,17 +379,18 @@ export async function getTopProducts(
        ON s.sale_id = si.sale_id
       AND s.business_id = si.business_id
 
+     JOIN products p
+       ON p.product_id = si.product_id
+      AND p.business_id = si.business_id
+
      WHERE s.business_id = $1
        AND s.status = 'COMPLETED'
        AND s.sale_date >= $2
        AND s.sale_date < $3
 
-     GROUP BY
-       si.product_id,
-       si.product_name_snapshot,
-       si.category_snapshot
+     GROUP BY si.product_id, p.is_active
 
-     ORDER BY ${orderBy}
+     ORDER BY ${orderBy}, si.product_id
 
      LIMIT $4`,
     [
@@ -401,6 +403,8 @@ export async function getTopProducts(
 
   return {
     products: rows.map((row) => ({
+      productId: row.product_id,
+      isActive: row.is_active,
       productName: row.product_name,
       category: row.category,
       unitsSold: Number(row.units_sold),

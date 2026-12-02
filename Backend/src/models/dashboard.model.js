@@ -56,14 +56,22 @@ const ACTIVITY_TYPES = {
   SALE_VOIDED: () => ({ type: "sale_voided", title: "Sale voided" }),
 };
 
-export async function listRecentActivity(businessId, limit) {
+export async function listRecentActivity(businessId, limit, period, before) {
   const { rows } = await pool.query(
     `SELECT audit_id, action_type, entity_type, description, created_at
        FROM audit_logs
       WHERE business_id = $1 AND action_type = ANY($2::text[])
+        AND ($4::text IS NULL OR (
+          created_at >= date_trunc($4::text, now() AT TIME ZONE 'Asia/Kolkata') AT TIME ZONE 'Asia/Kolkata'
+          AND created_at <= now()
+        ))
+        AND ($5::uuid IS NULL OR (created_at, audit_id) < (
+          SELECT created_at, audit_id FROM audit_logs
+           WHERE business_id = $1 AND audit_id = $5::uuid AND action_type = ANY($2::text[])
+        ))
       ORDER BY created_at DESC, audit_id DESC
       LIMIT $3`,
-    [businessId, Object.keys(ACTIVITY_TYPES), limit]
+    [businessId, Object.keys(ACTIVITY_TYPES), limit, PERIODS[period]?.truncate ?? null, before ?? null]
   );
   return rows.map((row) => ({
     id: row.audit_id,

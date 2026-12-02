@@ -12,7 +12,9 @@ export const getSummary = asyncHandler(async (req, res) => {
 export const getActivity = asyncHandler(async (req, res) => {
   const data = await dashboardService.getActivity(
     req.businessId,
-    Number(req.query.limit || 5)
+    Number(req.query.limit || 5),
+    req.query.period,
+    req.query.before
   );
   res.status(200).json({ success: true, data });
 });
