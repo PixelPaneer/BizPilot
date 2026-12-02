@@ -10,6 +10,7 @@ import {
   resetPassword,
 } from "./utils/authApi.js";
 import { Mail, Lock, Eye, EyeOff, Arrow, Box, Chart, Chat, Check } from "./icons.jsx";
+import { isValidPassword, PASSWORD_POLICY_MESSAGE } from "./utils/passwordValidation.js";
 
 const RESEND_SECONDS = 60;
 
@@ -23,9 +24,6 @@ const primaryBtn =
   "flex h-[52px] w-full cursor-pointer items-center justify-center gap-2.5 rounded-xl bg-brand-700 text-base font-semibold text-white transition hover:bg-brand-900 active:translate-y-px disabled:cursor-not-allowed disabled:opacity-70";
 const secondaryBtn =
   "flex h-[52px] w-full cursor-pointer items-center justify-center rounded-xl border border-line bg-[var(--card)] text-base font-semibold text-ink transition hover:bg-mint-50 disabled:cursor-not-allowed disabled:opacity-70";
-
-// Letters and numbers only, at least 8 characters, with both a letter and a number.
-const isValidPassword = (value) => /^[A-Za-z0-9]{8,}$/.test(value) && /[A-Za-z]/.test(value) && /\d/.test(value);
 
 const maskEmail = (email) => {
   const [name, domain] = email.split("@");
@@ -153,8 +151,7 @@ export default function ForgotPassword() {
   const handleReset = async (ev) => {
     ev.preventDefault();
     const e = {};
-    if (!isValidPassword(password))
-      e.password = "Password must contain at least 8 characters, contain both letters and numbers, with no special or non-ASCII characters.";
+    if (!isValidPassword(password)) e.password = PASSWORD_POLICY_MESSAGE;
     if (repeat !== password) e.repeat = "Passwords do not match.";
     setErrors(e);
     if (Object.keys(e).length) return;
@@ -411,7 +408,7 @@ export default function ForgotPassword() {
                 className="mb-2"
               />
               <p className="mb-[22px] text-[13px] leading-snug text-muted">
-                Password must contain at least 8 characters, contain both letters and numbers, with no special or non-ASCII characters.
+                {PASSWORD_POLICY_MESSAGE}
               </p>
 
               {formError}

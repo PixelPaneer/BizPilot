@@ -255,8 +255,8 @@ export default function SignIn({ onSignedIn }) {
           </p>
         </div>
       </section>) : (
-        <section className="grid h-screen place-items-center overflow-hidden bg-gradient-to-b from-cream to-mint-50 px-3 py-3 min-[860px]:min-h-0 min-[860px]:bg-none min-[860px]:bg-[var(--auth-page)]">
-          <div className="w-full max-w-[480px] rounded-[20px] border border-line bg-[var(--card)] px-4 py-4 shadow-[0_12px_40px_rgba(31,74,58,0.08)] sm:px-8 sm:py-5">
+        <section className="grid min-h-screen place-items-center overflow-y-auto bg-gradient-to-b from-cream to-mint-50 px-3 py-3 min-[860px]:min-h-0 min-[860px]:bg-none min-[860px]:bg-[var(--auth-page)]">
+          <div className="max-h-[calc(100dvh-1.5rem)] w-full max-w-[480px] overflow-y-auto overscroll-contain rounded-[20px] border border-line bg-[var(--card)] px-4 py-4 shadow-[0_12px_40px_rgba(31,74,58,0.08)] sm:px-8 sm:py-5">
             <div className="mb-3 flex justify-center">
               <Logo className="h-16 w-40" />
             </div>

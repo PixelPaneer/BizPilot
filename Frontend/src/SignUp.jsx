@@ -2,9 +2,12 @@ import { useState } from "react";
 import Field from "./Field.jsx";
 import { useAuth } from "./context/contextValues";
 import { sendWhatsAppOtp, verifyWhatsAppOtp } from "./utils/authApi.js";
+import { isValidPassword, PASSWORD_POLICY_MESSAGE } from "./utils/passwordValidation.js";
 import { User, Mail, Lock, Eye, EyeOff, Chat as WhatsApp, Arrow, Box } from "./icons.jsx";
 
 const isValidMobileNumber = (number) => /^[6-9]\d{9}$/.test(number);
+const isValidName = (value) => /^[\p{L}]+(?:\p{Zs}+[\p{L}]+)*$/u.test(value.trim());
+const isValidBusinessName = (value) => /\p{L}/u.test(value.trim());
 
 // The same choices as the business type list in Settings.
 const BUSINESS_TYPES = ["Retail", "Wholesale", "Manufacturing", "Food & Beverage", "Services", "Other"];
@@ -134,22 +137,31 @@ export default function SignUp({ onSignIn, onAccountCreated }) {
   const validateAccount = () => {
     const e = {};
     if (!form.firstName.trim()) e.firstName = "Enter your first name.";
+    else if (form.firstName.trim().length < 2) e.firstName = "First name must be at least 2 characters long.";
+    else if (!isValidName(form.firstName)) e.firstName = "First name can contain letters and spaces only.";
     if (!form.lastName.trim()) e.lastName = "Enter your last name.";
+    else if (!isValidName(form.lastName)) e.lastName = "Last name can contain letters and spaces only.";
     if (!form.email.trim()) e.email = "Enter your email address.";
     else if (!/^\S+@\S+\.\S+$/.test(form.email)) e.email = "Enter a valid email address.";
     if (!form.whatsapp) e.whatsapp = "Enter your WhatsApp number.";
     else if (!isValidMobileNumber(form.whatsapp)) e.whatsapp = "Enter a valid 10-digit mobile number.";
     else if (!isWhatsappVerified) e.whatsapp = "Verify your WhatsApp number before continuing.";
     if (!form.password) e.password = "Create a password.";
-    else if (form.password.length < 8) e.password = "Use at least 8 characters.";
+    else if (!isValidPassword(form.password)) e.password = PASSWORD_POLICY_MESSAGE;
     return e;
   };
 
   const validateBusiness = () => {
     const e = {};
-    if (!form.businessName.trim()) e.businessName = "Enter your shop or business name.";
+    if (!form.businessName.trim()) e.businessName = "Enter a valid Business name";
+    else if (!isValidBusinessName(form.businessName)) {
+      e.businessName = "Enter a valid Business name";
+    }
     if (!form.businessType) e.businessType = "Choose a business type.";
-    if (!form.address.trim()) e.address = "Enter your business address.";
+    if (!form.address.trim()) e.address = "Enter a valid Address";
+    else if (!/[^\d\s]/u.test(form.address)) {
+      e.address = "Enter a valid Address";
+    }
     return e;
   };
 
@@ -377,9 +389,9 @@ export default function SignUp({ onSignIn, onAccountCreated }) {
           )}
 
           <Field
-            className="mb-3" id="password" label="Password" icon={Lock}
+            className="mb-1" id="password" label="Password" icon={Lock}
             type={show ? "text" : "password"} autoComplete="new-password"
-            placeholder="Create a password (min. 8 characters)" value={form.password} onChange={set("password")}
+            placeholder="Create a password" value={form.password} onChange={set("password")}
             error={errors.password}
             trailing={
               <button
@@ -391,6 +403,7 @@ export default function SignUp({ onSignIn, onAccountCreated }) {
               </button>
             }
           />
+          <p className="mb-3 text-xs text-muted">{PASSWORD_POLICY_MESSAGE}</p>
 
           <button type="submit" className={buttonClasses}>
             Next <Arrow />
