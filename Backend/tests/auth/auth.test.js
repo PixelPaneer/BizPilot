@@ -27,7 +27,7 @@ if (!process.env.TEST_DATABASE_URL) {
     lastName: "Verma",
     email: "Asha.Verma@Example.com",
     whatsappNumber: "+919876543210",
-    password: "correct-horse-battery",
+    password: "correct-horse-battery1!",
     business: { name: "Asha General Store", type: "Retail", address: "12 MG Road, Pune" },
     faqs: {
       paymentMethod: "Both",
@@ -144,17 +144,35 @@ if (!process.env.TEST_DATABASE_URL) {
     assert.equal(again.status, 409);
   });
 
+  test("register accepts special characters in business names and addresses", async () => {
+    const response = await register({
+      ...account,
+      business: { ...account.business, name: "Shop #1", address: "12 #3, Main St." },
+    });
+    assert.equal(response.status, 201);
+  });
+
   test("register rejects bad input with a 400 that names the fields", async () => {
     const cases = [
       { ...account, firstName: "" },
+      { ...account, firstName: "1A" },
+      { ...account, firstName: "A" },
+      { ...account, firstName: "A-lice" },
+      { ...account, lastName: "123" },
+      { ...account, lastName: "O'Neil" },
       { ...account, email: "not-an-email" },
       { ...account, whatsappNumber: "123" },
       { ...account, password: "short" },
+      { ...account, password: "password123" },
+      { ...account, password: "Password1!" + " " },
       { ...account, password: "x".repeat(73) },
       { ...account, business: undefined },
       { ...account, business: { ...account.business, name: " " } },
+      { ...account, business: { ...account.business, name: "12345" } },
+      { ...account, business: { ...account.business, name: "123 !#" } },
       { ...account, business: { ...account.business, type: "Spaceship" } },
       { ...account, business: { ...account.business, address: "" } },
+      { ...account, business: { ...account.business, address: "123456" } },
       { ...account, faqs: undefined },
       { ...account, faqs: { ...account.faqs, paymentMethod: "Card" } },
       { ...account, faqs: { ...account.faqs, workingDays: [] } },

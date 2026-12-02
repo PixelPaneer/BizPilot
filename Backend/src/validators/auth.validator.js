@@ -13,24 +13,33 @@ export const BUSINESS_TYPES = [
 const PAYMENT_METHODS = ["UPI", "Cash", "Both"];
 const WEEKDAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
 const POLICY_OPTIONS = ["Yes", "No", "Other"];
+const PASSWORD_POLICY_MESSAGE =
+  "Password must be 8 characters and include at least one letter, one number, and one special character. Spaces are not allowed.";
+const PASSWORD_PATTERN = /^(?=.{8,72}$)(?=.*[A-Za-z])(?=.*\d)(?=.*[^A-Za-z0-9\s])\S+$/;
 
 const registerValidator = [
   body("firstName").trim().notEmpty().withMessage("First name is required.")
-    .isLength({ max: 60 }).withMessage("First name must be 60 characters or fewer."),
+    .isLength({ min: 2, max: 60 }).withMessage("First name must be between 2 and 60 characters.")
+    .matches(/^[\p{L}]+(?:\p{Zs}+[\p{L}]+)*$/u).withMessage("First name can contain letters and spaces only."),
   body("lastName").trim().notEmpty().withMessage("Last name is required.")
-    .isLength({ max: 60 }).withMessage("Last name must be 60 characters or fewer."),
+    .isLength({ max: 60 }).withMessage("Last name must be 60 characters or fewer.")
+    .matches(/^[\p{L}]+(?:\p{Zs}+[\p{L}]+)*$/u).withMessage("Last name can contain letters and spaces only."),
   body("email").trim().isEmail().withMessage("Enter a valid email address.")
     .isLength({ max: 150 }).withMessage("Email must be 150 characters or fewer."),
   body("whatsappNumber").trim()
     .matches(/^\+?[1-9]\d{7,14}$/).withMessage("Enter a valid WhatsApp number with country code."),
   body("password").isString().isLength({ min: 8, max: 72 })
-    .withMessage("Password must be between 8 and 72 characters."),
+    .withMessage(PASSWORD_POLICY_MESSAGE).bail()
+    .matches(PASSWORD_PATTERN).withMessage(PASSWORD_POLICY_MESSAGE),
   body("business").isObject().withMessage("Business details are required."),
-  body("business.name").trim().notEmpty().withMessage("Business name is required.")
-    .isLength({ max: 150 }).withMessage("Business name must be 150 characters or fewer."),
+  body("business.name").trim().notEmpty().withMessage("Enter a valid Business name")
+    .isLength({ max: 150 }).withMessage("Enter a valid Business name")
+    .matches(/\p{L}/u).withMessage("Enter a valid Business name"),
   body("business.type").isIn(BUSINESS_TYPES).withMessage("Choose a business type."),
-  body("business.address").trim().notEmpty().withMessage("Business address is required.")
-    .isLength({ max: 500 }).withMessage("Business address must be 500 characters or fewer."),
+  body("business.address").trim().notEmpty().withMessage("Enter a valid Address")
+    .isLength({ max: 500 }).withMessage("Enter a valid Address")
+    .matches(/[^\d\s]/u)
+    .withMessage("Enter a valid Address"),
   body("faqs").isObject().withMessage("General FAQ details are required."),
   body("faqs.paymentMethod").isIn(PAYMENT_METHODS).withMessage("Choose UPI, Cash or Both."),
   body("faqs.workingDays").isArray({ min: 1 }).withMessage("Choose at least one working day."),
@@ -102,12 +111,9 @@ const forgotPasswordValidator = resetTargetValidator;
 const verifyResetOtpValidator = [...resetTargetValidator, otpValidator];
 const resetPasswordValidator = [
   body("resetToken").isString().trim().notEmpty().withMessage("Verify the OTP first."),
-  // The same rule the password reset page shows: letters and numbers only, at least 8 characters.
   body("password").isString().isLength({ min: 8, max: 72 })
-    .withMessage("Password must be between 8 and 72 characters.")
-    .matches(/^[A-Za-z0-9]+$/).withMessage("Password can contain only letters and numbers.")
-    .matches(/[A-Za-z]/).withMessage("Password must contain at least one letter.")
-    .matches(/\d/).withMessage("Password must contain at least one number.")
+    .withMessage(PASSWORD_POLICY_MESSAGE).bail()
+    .matches(PASSWORD_PATTERN).withMessage(PASSWORD_POLICY_MESSAGE)
 ];
 
 export {
