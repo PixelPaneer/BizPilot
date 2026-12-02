@@ -12,9 +12,9 @@ import {
 import { ApiError } from "../utils/ApiError.js";
 import { fromPaise, lineTotalPaise } from "../utils/money.js";
 import { applyStockChange } from "./stock.service.js";
+import { reviewBillPrices } from "./billPriceReview.js";
 
-// Records stock received from a supplier: raises stock and sets each product's cost price to
-// the price paid on this purchase (the latest purchase price). A retry with the same
+// Records stock received from a supplier and applies approved cost price changes. A retry with the same
 // idempotencyKey returns the first result unchanged.
 // Returns { created, result }; created is false when the key was already used.
 export async function recordPurchase(businessId, userId, payload) {
@@ -42,6 +42,7 @@ export async function recordPurchase(businessId, userId, payload) {
       );
     }
 
+    const priceUpdates = reviewBillPrices(lines, products, payload.priceReview, "purchase");
     const batchId = await insertPurchaseBatch(client, {
       businessId,
       idempotencyKey: payload.idempotencyKey,
@@ -64,7 +65,9 @@ export async function recordPurchase(businessId, userId, payload) {
         referenceId: batchId,
         skipAudit: true,
       });
-      await setProductCostPrice(client, businessId, line.productId, line.unitPrice);
+      if (priceUpdates.has(line.productId)) {
+        await setProductCostPrice(client, businessId, line.productId, line.unitPrice);
+      }
 
       resultLines.push({
         productId: line.productId,

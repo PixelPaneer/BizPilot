@@ -56,19 +56,30 @@ const commonRules = [
   body("source").optional().isIn(BILL_SOURCES),
 ];
 
+const PRICE_ACTIONS = ["keep", "update"];
+const priceReviewRule = body("priceReview").optional().custom((review, { req }) => {
+  if (!review || (review.action !== undefined && !PRICE_ACTIONS.includes(review.action)) || !Array.isArray(review.prices) ||
+      !Array.isArray(req.body.lines) || review.prices.length > req.body.lines.length) return false;
+  const productIds = new Set(req.body.lines.map((line) => line?.productId));
+  return review.prices.every((price) => price && productIds.delete(price.productId) && isPrice(price.catalogPrice) &&
+    PRICE_ACTIONS.includes(price.action === undefined ? review.action : price.action));
+});
+
 export const validateRecordSale = [
-  body().custom(checkBillBody(["idempotencyKey", "source", "allowOversell", "lines"])),
+  body().custom(checkBillBody(["idempotencyKey", "source", "allowOversell", "priceReview", "lines"])),
   ...commonRules,
   body("allowOversell")
     .optional()
     .custom((value) => typeof value === "boolean"),
+  priceReviewRule,
   ...lineRules,
   validate,
 ];
 
 export const validateRecordPurchase = [
-  body().custom(checkBillBody(["idempotencyKey", "source", "lines"])),
+  body().custom(checkBillBody(["idempotencyKey", "source", "priceReview", "lines"])),
   ...commonRules,
+  priceReviewRule,
   ...lineRules,
   validate,
 ];
