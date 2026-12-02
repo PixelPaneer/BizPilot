@@ -33,6 +33,8 @@ export function useEntrySection({ mode, products, onRefresh }) {
   const [showErrors, setShowErrors] = useState(false)
   const [formError, setFormError] = useState('')
   const [shortages, setShortages] = useState(null)
+  const [catalogDifferences, setCatalogDifferences] = useState([])
+  const [priceDecisions, setPriceDecisions] = useState({})
   const [result, setResult] = useState(null) // the saved sale or purchase
   const [undo, setUndo] = useState(null) // null | { reason, saving, error, voided }
   // How the list was made, sent with the entry: typed (MANUAL), spoken (VOICE) or a bill photo (OCR).
@@ -40,12 +42,40 @@ export function useEntrySection({ mode, products, onRefresh }) {
 
   const productsById = new Map(products.map((product) => [product.id, product]))
   const { errors, isValid } = validateLines(lines, productsById)
+  const differencesById = new Map(catalogDifferences.map((item) => [item.productId, item]))
+  const priceDifferences = lines.flatMap((line) => {
+    const difference = differencesById.get(line.productId)
+    const unitPrice = Number(line.unitPrice)
+    if (!difference || line.unitPrice.trim() === '' || !Number.isFinite(unitPrice) || unitPrice === difference.catalogPrice) return []
+    const approval = priceDecisions[line.productId]
+    const action = approval?.unitPrice === unitPrice && approval.catalogPrice === difference.catalogPrice
+      ? approval.action
+      : null
+    return [{ ...difference, lineId: line.id, unitPrice, action }]
+  })
+  const needsPriceReview = priceDifferences.some((difference) => !difference.action)
 
   function changeDraft(updateLines) {
     setLines(updateLines)
     setIdempotencyKey(newId())
     setFormError('')
     setShortages(null)
+  }
+
+  function cancelPriceReview() {
+    setCatalogDifferences([])
+    setPriceDecisions({})
+  }
+
+  function clearPriceDecision(lineId) {
+    const productId = lines.find((line) => line.id === lineId)?.productId
+    if (!productId) return
+    setPriceDecisions((current) => {
+      if (!Object.hasOwn(current, productId)) return current
+      const remaining = { ...current }
+      delete remaining[productId]
+      return remaining
+    })
   }
 
   function reset() {
@@ -56,11 +86,13 @@ export function useEntrySection({ mode, products, onRefresh }) {
     setShowErrors(false)
     setFormError('')
     setShortages(null)
+    cancelPriceReview()
     setResult(null)
     setUndo(null)
   }
 
   function selectProduct(lineId, productId, createdProduct) {
+    clearPriceDecision(lineId)
     const product = createdProduct ?? productsById.get(productId)
     changeDraft((current) =>
       current.map((line) => {
@@ -78,6 +110,7 @@ export function useEntrySection({ mode, products, onRefresh }) {
   }
 
   function updateField(lineId, field, value) {
+    if (field === 'unitPrice') clearPriceDecision(lineId)
     changeDraft((current) =>
       current.map((line) =>
         line.id === lineId
@@ -93,6 +126,7 @@ export function useEntrySection({ mode, products, onRefresh }) {
   }
 
   function removeLine(lineId) {
+    clearPriceDecision(lineId)
     changeDraft((current) =>
       current.length === 1 ? [emptyLine()] : current.filter((line) => line.id !== lineId),
     )
@@ -107,6 +141,7 @@ export function useEntrySection({ mode, products, onRefresh }) {
     if (origin) setSource(origin === 'voice' ? 'VOICE' : 'OCR')
     setShowErrors(false)
     if (phase === 'done') {
+      cancelPriceReview()
       setPhase('editing')
       setResult(null)
       setUndo(null)
@@ -121,7 +156,9 @@ export function useEntrySection({ mode, products, onRefresh }) {
 
   async function submit(allowOversell = false) {
     setShowErrors(true)
-    if (!validateLines(lines, productsById).isValid) return
+    if (!isValid || needsPriceReview || phase !== 'editing') return
+
+    const prices = priceDifferences.map(({ productId, catalogPrice, action }) => ({ productId, catalogPrice, action }))
 
     setPhase('saving')
     setFormError('')
@@ -129,16 +166,22 @@ export function useEntrySection({ mode, products, onRefresh }) {
     try {
       const data = await apiRequest(MODES[mode].path, {
         method: 'POST',
-        body: buildPayload({ mode, lines, idempotencyKey, allowOversell, source }),
+        body: buildPayload({ mode, lines, idempotencyKey, allowOversell, source, priceReview: { prices } }),
       })
       setResult(data)
       setPhase('done')
       onRefresh().catch((error) => console.error('Unable to refresh products.', error))
     } catch (error) {
       setPhase('editing')
-      if (error.code === 'INSUFFICIENT_STOCK') setShortages(error.errors)
+      if (error.code === 'SALE_PRICE_REVIEW_REQUIRED' || error.code === 'PURCHASE_PRICE_REVIEW_REQUIRED') {
+        setCatalogDifferences(error.errors)
+      } else if (error.code === 'INSUFFICIENT_STOCK') setShortages(error.errors)
       else setFormError(describeError(error))
     }
+  }
+
+  function confirmPrice({ productId, catalogPrice, unitPrice }, action) {
+    setPriceDecisions((current) => ({ ...current, [productId]: { catalogPrice, unitPrice, action } }))
   }
 
   async function voidSale() {
@@ -169,6 +212,8 @@ export function useEntrySection({ mode, products, onRefresh }) {
     showErrors,
     formError,
     shortages,
+    priceDifferences,
+    needsPriceReview,
     result,
     undo,
     source,
@@ -182,6 +227,9 @@ export function useEntrySection({ mode, products, onRefresh }) {
     addLines,
     reset,
     submit,
+    confirmPrice,
+    editPrice: clearPriceDecision,
+    cancelPriceReview,
     voidSale,
   }
 }

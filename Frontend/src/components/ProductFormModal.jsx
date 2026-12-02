@@ -32,6 +32,7 @@ function productToForm(product) {
     category: product.category,
     customCategory: '',
     price: String(product.price),
+    costPrice: product.costPrice == null ? '' : String(product.costPrice),
     unit: product.unit,
     quantity: String(product.quantity),
     lowStockThreshold: String(product.lowStockThreshold),
@@ -61,7 +62,7 @@ function apiErrorToFormErrors(error, t, common) {
       category: t.chooseCategory,
       unit: t.chooseUnit,
       price: t.validPricePrecision,
-      costPrice: t.validBuyingPrice,
+      costPrice: t.validCostPrice,
       quantity: t.validQuantityPrecision,
       lowStockThreshold: t.validThreshold,
     }
@@ -75,7 +76,7 @@ function apiErrorToFormErrors(error, t, common) {
 }
 
 // Returns an object of error messages. Empty object = everything is valid.
-function validate(form, t) {
+function validate(form, t, requireCostPrice) {
   const errors = {}
 
   if (!form.name.trim()) errors.name = t.nameRequired
@@ -97,8 +98,14 @@ function validate(form, t) {
     errors.price = t.validPrice
   }
 
-  if (form.costPrice && (!Number.isFinite(Number(form.costPrice)) || Number(form.costPrice) < 0)) {
-    errors.costPrice = t.validBuyingPrice
+  const cost = Number(form.costPrice)
+  const costInPaise = cost * 100
+  if (requireCostPrice && form.costPrice === '') {
+    errors.costPrice = t.requiredCostPrice
+  } else if (form.costPrice !== '' && (
+    !Number.isFinite(cost) || cost < 0 || Math.abs(costInPaise - Math.round(costInPaise)) >= 1e-8
+  )) {
+    errors.costPrice = t.validCostPrice
   }
 
   if (!/^\d+$/.test(form.quantity.trim())) {
@@ -128,7 +135,7 @@ function Field({ id, label, error, hint, className = '', children }) {
   )
 }
 
-function ProductFields({ form, errors, categories, handleChange, draft, t, appT }) {
+function ProductFields({ form, errors, categories, handleChange, draft, requireCostPrice, t, appT }) {
   const prefix = useId()
   const fieldId = (field) => `${prefix}-${field}`
   const listedCategories = categories.filter((name) => name !== OTHER_CATEGORY)
@@ -225,21 +232,21 @@ function ProductFields({ form, errors, categories, handleChange, draft, t, appT 
       </Field>
 
 
-      {draft && (
-        <Field id={fieldId('costPrice')} label={t.buyingPrice} error={errors.costPrice}>
-          <input
-            id={fieldId('costPrice')}
-            name="costPrice"
-            type="number"
-            min="0"
-            step="0.01"
-            value={form.costPrice}
-            onChange={handleChange}
-            aria-invalid={Boolean(errors.costPrice)}
-            className={inputClasses}
-          />
-        </Field>
-      )}
+      <Field id={fieldId('costPrice')} label={requireCostPrice ? t.costPrice : t.optionalCostPrice} error={errors.costPrice}>
+        <input
+          id={fieldId('costPrice')}
+          name="costPrice"
+          type="number"
+          required={requireCostPrice}
+          min="0"
+          step="0.01"
+          value={form.costPrice}
+          onChange={handleChange}
+          placeholder={t.quantityPricePlaceholder.replace('{value}', '40')}
+          aria-invalid={Boolean(errors.costPrice)}
+          className={inputClasses}
+        />
+      </Field>
 
       <Field
         id={fieldId('quantity')}
@@ -334,7 +341,7 @@ function ProductFormModal({ product, draftProducts, categories = [], onSave, onC
     const names = new Set()
     const foundErrors = {}
     for (const { form, index } of targets) {
-      const issues = validate(form, t)
+      const issues = validate(form, t, !isEditing)
       const normalized = cleanName(form.name).toLowerCase()
       if (names.has(normalized)) issues.name = t.duplicateBatch
       names.add(normalized)
@@ -358,7 +365,7 @@ function ProductFormModal({ product, draftProducts, categories = [], onSave, onC
             unit: form.unit,
             quantity: Number(form.quantity),
             lowStockThreshold: Number(form.lowStockThreshold),
-            ...(fromDraft && form.costPrice !== '' ? { costPrice: Number(form.costPrice) } : {}),
+            costPrice: form.costPrice === '' ? null : Number(form.costPrice),
           }, draft)
           setRows((current) => current.map((row, position) => position === index ? { ...row, saved: true } : row))
         } catch (error) {
@@ -427,6 +434,7 @@ function ProductFormModal({ product, draftProducts, categories = [], onSave, onC
                   errors={errors[index] ?? {}}
                   categories={categories}
                   draft={draft}
+                  requireCostPrice={!isEditing}
                   t={t}
                   appT={appT}
                   handleChange={(event) => handleChange(index, event)}

@@ -22,7 +22,7 @@ const COPY = {
     title: 'Purchases',
     badge: 'Stock goes up',
     description:
-      'Record stock you received from a supplier. The price you enter becomes the product’s buying price.',
+      'Record stock you received from a supplier. Enter the price you paid per unit.',
   },
 }
 
@@ -332,6 +332,35 @@ function EntrySection({ section, products, onNavigate, onMove, moveBlockedReason
         Add another item
       </button>
 
+      {section.priceDifferences.length > 0 && (
+        <div className="mt-5 rounded-xl border border-warn-bar bg-warn-bg p-4 text-sm text-warn-text">
+          <p role="alert" className="flex items-center gap-2 font-semibold">
+            <TriangleAlert size={16} aria-hidden="true" />
+            Review each product’s {isSale ? 'selling' : 'buying'} price
+          </p>
+          <p className="mt-2">Choose which prices to save in Inventory. Your choices take effect when you confirm the {isSale ? 'sale' : 'purchase'}.</p>
+          <ul className="mt-3 space-y-3">
+            {section.priceDifferences.map((difference) => (
+              <li key={difference.lineId} className="rounded-lg border border-line bg-white p-3 text-ink">
+                <div role="group" aria-label={`Price review for ${difference.productName}`}>
+                  <p className="font-semibold">{difference.productName}</p>
+                  <p className="text-muted">Inventory {formatCurrency(difference.catalogPrice)} · This {isSale ? 'sale' : 'purchase'} {formatCurrency(difference.unitPrice)}</p>
+                  <div className="mt-2 flex flex-wrap gap-2">
+                    <button type="button" disabled={isSaving} aria-pressed={difference.action === 'update'} onClick={() => section.confirmPrice(difference, 'update')} className={difference.action === 'update' ? primaryButton : secondaryButton}>{isSale ? 'Update Selling Price' : 'Update Buying Price'}</button>
+                    <button type="button" disabled={isSaving} aria-pressed={difference.action === 'keep'} onClick={() => section.confirmPrice(difference, 'keep')} className={difference.action === 'keep' ? primaryButton : secondaryButton}>{isSale ? 'Sell Anyways' : 'Buy Anyways'}</button>
+                    <button type="button" disabled={isSaving} onClick={() => {
+                      section.editPrice(difference.lineId)
+                      document.getElementById(`price-${difference.lineId}`)?.focus()
+                    }} className={secondaryButton}>Edit price</button>
+                  </div>
+                </div>
+              </li>
+            ))}
+          </ul>
+          <button type="button" disabled={isSaving} onClick={section.cancelPriceReview} className={`${secondaryButton} mt-3`}>Cancel</button>
+        </div>
+      )}
+
       {shortages && (
         <div role="alert" className="mt-5 rounded-xl border border-warn-bar bg-warn-bg p-4 text-sm text-warn-text">
           <p className="flex items-center gap-2 font-semibold">
@@ -350,7 +379,7 @@ function EntrySection({ section, products, onNavigate, onMove, moveBlockedReason
             will be set to 0, and you will be reminded to check it.
           </p>
           <div className="mt-3 flex flex-wrap gap-2">
-            <button type="button" onClick={() => section.submit(true)} disabled={isSaving} className={primaryButton}>
+            <button type="button" onClick={() => section.submit(true)} disabled={isSaving || section.needsPriceReview} className={primaryButton}>
               Record anyway
             </button>
             <button type="button" onClick={() => section.setShortages(null)} disabled={isSaving} className={secondaryButton}>
@@ -373,7 +402,7 @@ function EntrySection({ section, products, onNavigate, onMove, moveBlockedReason
         <button
           type="button"
           onClick={() => section.submit(false)}
-          disabled={isSaving || blank}
+          disabled={isSaving || blank || section.needsPriceReview}
           title={blank ? `Add at least one ${isSale ? 'sale' : 'purchase'} item first` : undefined}
           className={primaryButton}
         >
