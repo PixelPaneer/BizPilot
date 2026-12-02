@@ -176,7 +176,7 @@ export function oversoldLines(lines, productsById) {
 
 // The request body for POST /sales or POST /purchases. `source` says how the list was made:
 // typed by hand (MANUAL), read from a voice note (VOICE) or from a bill photo (OCR).
-export function buildPayload({ mode, lines, idempotencyKey, allowOversell = false, source = 'MANUAL' }) {
+export function buildPayload({ mode, lines, idempotencyKey, allowOversell = false, source = 'MANUAL', priceReview }) {
   const payload = {
     idempotencyKey,
     source,
@@ -187,6 +187,7 @@ export function buildPayload({ mode, lines, idempotencyKey, allowOversell = fals
     })),
   }
   if (mode === 'sale' && allowOversell) payload.allowOversell = true
+  if (priceReview) payload.priceReview = priceReview
   return payload
 }
 
