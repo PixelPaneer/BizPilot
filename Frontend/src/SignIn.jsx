@@ -74,7 +74,7 @@ export default function SignIn({ onSignedIn }) {
   px-[clamp(32px,6vw,88px)] py-8 min-[1280px]:gap-8 min-[1280px]:pr-0
   bg-[radial-gradient(520px_420px_at_92%_78%,var(--color-mint-100),transparent_70%),linear-gradient(180deg,var(--color-cream),var(--color-mint-50))]"
       >
-        <div className="flex min-w-0 flex-1 flex-col gap-[clamp(16px,2.6vh,24px)] overflow-y-auto">
+        <div className="flex min-w-0 flex-1 flex-col gap-[clamp(16px,2.6vh,24px)]">
           <Logo className="h-16 w-40 shrink-0" />
 
           <div className="grid gap-3">
