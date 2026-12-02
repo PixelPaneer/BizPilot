@@ -132,6 +132,43 @@ if (!process.env.TEST_DATABASE_URL) {
     assert.equal((await request(app).get("/api/v1/analytics/top-products?sort=name")).status, 400);
   });
 
+  test("top products combine sale snapshots for the same product before sorting and limiting", async () => {
+    const milk = await addProduct({ name: "Milk", quantity: 70 });
+    const crisps = await addProduct({ name: "Crisps", quantity: 70 });
+    assert.equal((await sell(milk, 15, 52)).status, 201);
+    assert.equal((await request(app).patch(`/api/v1/products/${milk}`).send({
+      name: "Fresh Milk", category: "Dairy",
+    })).status, 200);
+    assert.equal((await sell(milk, 44, 52)).status, 201);
+    assert.equal((await sell(crisps, 56, 30)).status, 201);
+
+    for (const sort of ["units", "revenue"]) {
+      const response = await request(app).get(`/api/v1/analytics/top-products?sort=${sort}&limit=2`);
+      assert.equal(response.status, 200);
+      const products = response.body.data.products;
+      assert.deepEqual(products.map(({ productId }) => productId), [milk, crisps]);
+      assert.deepEqual(products[0], {
+        productId: milk, isActive: true, productName: "Fresh Milk", category: "Dairy", unitsSold: 59, revenue: 3068,
+      });
+    }
+  });
+
+  test("top products keep separate totals for a recreated product with the same name", async () => {
+    const archived = await addProduct({ name: "Milk", quantity: 20 });
+    assert.equal((await sell(archived, 15, 52)).status, 201);
+    assert.equal((await request(app).delete(`/api/v1/products/${archived}`)).status, 200);
+    const current = await addProduct({ name: "Milk", quantity: 50 });
+    assert.equal((await sell(current, 44, 52)).status, 201);
+
+    const response = await request(app).get("/api/v1/analytics/top-products?sort=units");
+    assert.equal(response.status, 200);
+    assert.deepEqual(response.body.data.products.map(({ productId, productName, isActive, unitsSold, revenue }) =>
+      [productId, productName, isActive, unitsSold, revenue]), [
+      [current, "Milk", true, 44, 2288],
+      [archived, "Milk", false, 15, 780],
+    ]);
+  });
+
   // ---- slow movers --------------------------------------------------------------------------------
 
   async function slowMoverFixture() {

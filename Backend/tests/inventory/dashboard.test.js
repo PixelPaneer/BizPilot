@@ -270,6 +270,37 @@ if (!process.env.TEST_DATABASE_URL) {
     assert.equal(afterDelete.body.data.items.length, 6);
   });
 
+  test("activity filters by the India day and pages across equal timestamps", async () => {
+    const { rows } = await pool.query(
+      `WITH midnight AS (
+         SELECT date_trunc('day', now() AT TIME ZONE 'Asia/Kolkata') AT TIME ZONE 'Asia/Kolkata' AS start_at
+       )
+       INSERT INTO audit_logs (business_id, action_type, entity_type, description, created_at)
+       SELECT $1, 'PRODUCT_CREATED', 'PRODUCT', entry.label, midnight.start_at + entry.shift
+       FROM midnight CROSS JOIN (VALUES ('Yesterday', interval '-1 minute'),
+         ('Today A', interval '0'), ('Today B', interval '0'), ('Future', interval '2 days')) AS entry(label, shift)
+       RETURNING audit_id, description`,
+      [fixture.businessId]
+    );
+    const expected = rows.filter((row) => row.description.startsWith("Today")).map((row) => row.audit_id).sort().reverse();
+    const endpoint = "/api/v1/dashboard/activity";
+    const first = await request(app).get(endpoint).query({ period: "today", limit: 1 });
+    assert.equal(first.status, 200);
+    assert.equal(first.body.data.items[0].id, expected[0]);
+    assert.equal(first.body.data.nextCursor, expected[0]);
+
+    const second = await request(app).get(endpoint).query({ period: "today", limit: 1, before: first.body.data.nextCursor });
+    assert.equal(second.status, 200);
+    assert.deepEqual(second.body.data.items.map((item) => item.id), [expected[1]]);
+    assert.equal(second.body.data.nextCursor, null);
+
+    assert.equal((await request(app).get(endpoint).query({ period: "last7" })).status, 400);
+    assert.equal((await request(app).get(endpoint).query({ before: "invalid" })).status, 400);
+    env.devUserId = fixture.otherUserId;
+    const other = await request(app).get(endpoint).query({ period: "today", before: expected[0] });
+    assert.deepEqual(other.body.data, { items: [], nextCursor: null });
+  });
+
   test("activity limit is validated and activity is private to each business", async () => {
     for (const bad of ["0", "21", "abc", "-1"]) {
       const response = await request(app).get("/api/v1/dashboard/activity").query({ limit: bad });
