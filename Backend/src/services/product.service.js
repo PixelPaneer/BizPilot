@@ -31,21 +31,36 @@ function throwProductWriteError(error) {
   throw error;
 }
 
+function capitalizeFirstLetter(name) {
+  const firstLetter = /\p{L}/u.exec(name);
+  if (!firstLetter) return name;
+
+  const index = firstLetter.index;
+  return `${name.slice(0, index)}${firstLetter[0].toUpperCase()}${name.slice(
+    index + firstLetter[0].length
+  )}`;
+}
+
 export async function createProduct(businessId, userId, product) {
+  const productToCreate = {
+    ...product,
+    name: capitalizeFirstLetter(product.name),
+  };
+
   try {
     return await withTransaction(async (client) => {
-      const productId = await insertProduct(client, businessId, product);
+      const productId = await insertProduct(client, businessId, productToCreate);
       await insertInventory(
         client,
         businessId,
         productId,
-        product.lowStockThreshold
+        productToCreate.lowStockThreshold
       );
-      if (product.quantity > 0) {
+      if (productToCreate.quantity > 0) {
         await applyStockChange(client, {
           businessId,
           productId,
-          delta: product.quantity,
+          delta: productToCreate.quantity,
           movementType: "MANUAL_ADJUSTMENT",
           source: "SYSTEM",
           userId: null,
@@ -58,7 +73,7 @@ export async function createProduct(businessId, userId, product) {
         actionType: "PRODUCT_CREATED",
         entityType: "PRODUCT",
         entityId: productId,
-        description: `${product.name}  •  ₹${Number(product.price).toString()}`,
+        description: `${productToCreate.name}  •  ₹${Number(productToCreate.price).toString()}`,
         outcome: "SUCCESS",
       });
       await syncAlerts(client, businessId, productId);

@@ -344,7 +344,7 @@ test("product creation writes opening stock, audit, alerts, and detects duplicat
   const created = await request(app)
     .post("/api/v1/products")
     .send({
-      name: "  Fresh   Milk ",
+      name: "  fresh   milk ",
       category: "Dairy",
       unit: "L",
       price: 60,
@@ -354,7 +354,7 @@ test("product creation writes opening stock, audit, alerts, and detects duplicat
     });
 
   assert.equal(created.status, 201);
-  assert.equal(created.body.data.name, "Fresh Milk");
+  assert.equal(created.body.data.name, "Fresh milk");
   assert.equal(created.body.data.quantity, 5);
   assert.equal(created.body.data.status, "low-stock");
   assert.equal(created.body.data.lastAdjustment, null);
@@ -381,7 +381,7 @@ test("product creation writes opening stock, audit, alerts, and detects duplicat
   assert.deepEqual(audits, [
     {
       action_type: "PRODUCT_CREATED",
-      description: "Fresh Milk  •  ₹60",
+      description: "Fresh milk  •  ₹60",
     },
   ]);
   const alerts = await request(app).get("/api/v1/inventory/alerts");
