@@ -1,13 +1,16 @@
+import { useAppTranslations } from '../context/LanguageContext'
+
 function InventoryTabs({ activeTab, onTabChange, counts }) {
+  const t = useAppTranslations()
   const tabs = [
-    { id: 'all', label: 'All Products', count: counts.total },
-    { id: 'in-stock', label: 'In Stock', count: counts.inStock },
-    { id: 'low-stock', label: 'Low Stock', count: counts.lowStock },
-    { id: 'out-of-stock', label: 'Out of Stock', count: counts.outOfStock },
+    { id: 'all', label: t.inventory.allProducts, count: counts.total },
+    { id: 'in-stock', label: t.inventory.inStock, count: counts.inStock },
+    { id: 'low-stock', label: t.inventory.lowStock, count: counts.lowStock },
+    { id: 'out-of-stock', label: t.inventory.outOfStock, count: counts.outOfStock },
   ]
 
   return (
-    <div role="tablist" aria-label="Stock status" className="flex flex-wrap gap-2">
+    <div role="tablist" aria-label={t.inventory.stockLevel} className="flex flex-wrap gap-2">
       {tabs.map((tab) => {
         const isActive = tab.id === activeTab
 

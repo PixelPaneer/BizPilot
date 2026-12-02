@@ -6,10 +6,12 @@ import RecentActivity from '../components/RecentActivity'
 import QuickActions from '../components/QuickActions'
 import StockInsights from '../components/StockInsights'
 import PeriodSelect from '../components/PeriodSelect'
+import { useAppTranslations } from '../context/LanguageContext'
 import { fetchDashboard } from '../utils/api'
 import { formatCurrency } from '../utils/inventoryUtils'
 
 export default function Dashboard({ period, onPeriodChange }) {
+  const t = useAppTranslations()
   // The result is stored with the request it belongs to, so a changed period (or a retry)
   // shows "loading" until its own answer arrives instead of showing the old numbers.
   const [attempt, setAttempt] = useState(0)
@@ -42,7 +44,7 @@ export default function Dashboard({ period, onPeriodChange }) {
     return (
       <>
         {toolbar}
-        <div className="loading">Loading your dashboard…</div>
+        <div className="loading">{t.dashboard.loading}</div>
       </>
     )
   }
@@ -52,13 +54,13 @@ export default function Dashboard({ period, onPeriodChange }) {
       <>
         {toolbar}
         <div className="loading" role="alert">
-          <p>Could not load your dashboard: {result.error}</p>
+          <p>{t.dashboard.loadError}: {result.error}</p>
           <button
             type="button"
             onClick={() => setAttempt((count) => count + 1)}
             className="mt-3 rounded-full bg-forest px-5 py-2 text-sm font-medium text-white hover:bg-deep"
           >
-            Try again
+            {t.common.tryAgain}
           </button>
         </div>
       </>
@@ -74,10 +76,10 @@ export default function Dashboard({ period, onPeriodChange }) {
       <div className="dashboard__row dashboard__row--summary">
         <SummaryCard
           icon={<IndianRupee size={26} strokeWidth={2.4} />}
-          label="Total Revenue"
+          label={t.dashboard.totalRevenue}
           value={formatCurrency(data.revenue.amount)}
           change={data.revenue.changePercent}
-          changeLabel="vs previous period"
+          changeLabel={t.dashboard.vsPreviousPeriod}
         />
         <InventorySummary stats={data.inventory} />
       </div>

@@ -94,6 +94,14 @@ export function getCategoryEmoji(category) {
   return categoryEmoji[category] ?? '🏷️'
 }
 
+export function getLocalizedCategory(category, translations) {
+  return translations?.[category] ?? category
+}
+
+export function getLocalizedUnit(unit, translations) {
+  return translations?.[unit] ?? unit
+}
+
 export function getCategoryOptions(products) {
   const custom = []
   products.forEach((product) => {

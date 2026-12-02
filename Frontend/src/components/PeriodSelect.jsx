@@ -9,9 +9,8 @@ const PERIODS = [
   { value: 'year', label: 'This Year' },
 ]
 
-// Chooses which period the dashboard figures cover. It belongs to the dashboard page, not to
-// the header, which is the same on every page.
-function PeriodSelect({ value, onChange }) {
+// Chooses which period a dashboard view covers.
+function PeriodSelect({ value, onChange, label }) {
   const [isOpen, setIsOpen] = useState(false)
   const containerRef = useRef(null)
   useClickOutside(containerRef, () => setIsOpen(false))
@@ -23,6 +22,7 @@ function PeriodSelect({ value, onChange }) {
         type="button"
         className="period-btn"
         onClick={() => setIsOpen((open) => !open)}
+        aria-label={label ? `${label}: ${current.label}` : undefined}
         aria-haspopup="listbox"
         aria-expanded={isOpen}
       >

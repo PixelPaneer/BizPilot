@@ -1,19 +1,22 @@
 import { NavLink } from 'react-router-dom'
 import { CircleHelp, Home, Package, Settings, TrendingUp } from 'lucide-react'
+import { useAppTranslations } from '../context/LanguageContext'
 
 const links = [
-  { to: '/dashboard', label: 'Dashboard', icon: Home, end: true },
-  { to: '/inventory', label: 'Inventory', icon: Package },
-  { to: '/analytics', label: 'Analytics', icon: TrendingUp },
-  { to: '/help', label: 'Help & Support', icon: CircleHelp },
-  { to: '/settings', label: 'Settings', icon: Settings },
+  { to: '/dashboard', id: 'dashboard', icon: Home, end: true },
+  { to: '/inventory', id: 'inventory', icon: Package },
+  { to: '/analytics', id: 'analytics', icon: TrendingUp },
+  { to: '/help', id: 'help', icon: CircleHelp },
+  { to: '/settings', id: 'settings', icon: Settings },
 ]
 
 function DashboardSidebar({ open, onNavigate }) {
+  const t = useAppTranslations()
+
   return (
     <aside className="sidebar" aria-hidden={!open}>
       <nav className="sidebar__nav">
-        {links.map(({ to, label, icon: Icon, end }) => (
+        {links.map(({ to, id, icon: Icon, end }) => (
           <NavLink
             key={to}
             to={to}
@@ -23,7 +26,7 @@ function DashboardSidebar({ open, onNavigate }) {
             className={({ isActive }) => `nav-link ${isActive ? 'nav-link--active' : ''}`}
           >
             <Icon size={19} strokeWidth={2} />
-            <span>{label}</span>
+            <span>{t.navigation.pages[id]}</span>
           </NavLink>
         ))}
       </nav>

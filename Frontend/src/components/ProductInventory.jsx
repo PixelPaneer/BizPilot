@@ -10,17 +10,11 @@ import ProductActionsModal from './ProductActionsModal'
 import StockAdjustmentModal from './StockAdjustmentModal'
 import DeleteConfirmationModal from './DeleteConfirmationModal'
 import ExportMenu from './ExportMenu'
+import { useAppTranslations } from '../context/LanguageContext'
 import { filterProducts, getStockCounts, getCategoryOptions } from '../utils/inventoryUtils'
 import { useLockBodyScroll } from '../utils/useLockBodyScroll'
 
 const PAGE_SIZE = 10
-
-const tabLabels = {
-  all: 'All Products',
-  'in-stock': 'In Stock',
-  'low-stock': 'Low Stock',
-  'out-of-stock': 'Out of Stock',
-}
 
 function ProductInventory({
   products,
@@ -33,6 +27,7 @@ function ProductInventory({
   onAdjustStock,
   onDeleteProduct,
 }) {
+  const t = useAppTranslations().inventory
   const [activeTab, setActiveTab] = useState('all')
   const [category, setCategory] = useState('all')
   const [sortOrder, setSortOrder] = useState('none')
@@ -117,12 +112,18 @@ function ProductInventory({
   )
 
   const emptyMessage = isLoading
-    ? 'Loading your products...'
+    ? t.loading
     : loadError
-      ? `Could not load your products: ${loadError}`
+      ? `${t.loadError} ${loadError}`
       : products.length === 0
-        ? 'Your inventory is empty. Click "Add Product" to add your first product.'
-        : 'No products match your current tab, search or filters.'
+        ? t.empty
+        : t.noMatches
+  const tabLabels = {
+    all: t.allProducts,
+    'in-stock': t.inStock,
+    'low-stock': t.lowStock,
+    'out-of-stock': t.outOfStock,
+  }
 
   function handlePageChange(page) {
     setPageState({ key: filterKey, page })
@@ -167,12 +168,12 @@ function ProductInventory({
 
   return (
     <section
-      aria-label="Product inventory"
+      aria-label={t.productInventory}
       className="rounded-2xl border border-line bg-white p-5 shadow-sm sm:p-6"
     >
       {/* Heading + buttons */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-xl font-semibold text-ink">Product Inventory</h2>
+        <h2 className="text-xl font-semibold text-ink">{t.productInventory}</h2>
 
         <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
           <ExportMenu
@@ -186,7 +187,7 @@ function ProductInventory({
             className="flex flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-full border border-line px-4 py-2 text-sm font-medium text-ink transition-colors hover:bg-cream sm:flex-none"
           >
             <Database size={16} aria-hidden="true" />
-            Update Stock
+            {t.updateStock}
           </button>
           <button
             type="button"
@@ -194,7 +195,7 @@ function ProductInventory({
             className="flex flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-full bg-forest px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-deep sm:flex-none"
           >
             <Plus size={16} aria-hidden="true" />
-            Add Product
+            {t.addProduct}
           </button>
         </div>
       </div>
@@ -217,7 +218,7 @@ function ProductInventory({
       {/* Table */}
       <div className="mt-4">
         {pageProducts.length > 0 && (
-          <p className="mb-2 text-xs text-muted sm:hidden">Swipe sideways to see all columns →</p>
+          <p className="mb-2 text-xs text-muted sm:hidden">{t.swipeHint}</p>
         )}
 
         <ProductTable

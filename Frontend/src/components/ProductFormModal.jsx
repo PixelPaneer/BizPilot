@@ -1,7 +1,9 @@
 import { useEffect, useId, useState } from 'react'
 import { X } from 'lucide-react'
 import { units, OTHER_CATEGORY } from '../data/products'
+import { useAppTranslations } from '../context/LanguageContext'
 import { draftProductDefaults, draftProductName, draftQuantityLabel } from '../utils/stockEntry'
+import { getLocalizedCategory } from '../utils/inventoryUtils'
 import { useLockBodyScroll } from '../utils/useLockBodyScroll'
 
 const emptyForm = {
@@ -49,19 +51,19 @@ function resolveCategory(form, categories) {
 }
 
 // Turns a failed API call into messages for the form fields.
-function apiErrorToFormErrors(error) {
+function apiErrorToFormErrors(error, t, common) {
   if (error?.code === 'DUPLICATE_PRODUCT') {
-    return { name: 'A product with this name already exists.' }
+    return { name: t.duplicateName }
   }
   if (error?.code === 'VALIDATION_ERROR' && Array.isArray(error.errors) && error.errors.length > 0) {
     const messages = {
-      name: 'Enter a valid product name.',
-      category: 'Please choose a category.',
-      unit: 'Please choose a unit.',
-      price: 'Enter a valid price (0 or more, up to 2 decimals).',
-      costPrice: 'Enter a valid buying price (0 or more, up to 2 decimals).',
-      quantity: 'Enter a valid quantity (0 or more, up to 3 decimals).',
-      lowStockThreshold: 'Enter a valid threshold (0 or more, up to 3 decimals).',
+      name: t.validName,
+      category: t.chooseCategory,
+      unit: t.chooseUnit,
+      price: t.validPricePrecision,
+      costPrice: t.validBuyingPrice,
+      quantity: t.validQuantityPrecision,
+      lowStockThreshold: t.validThreshold,
     }
     const found = {}
     error.errors.forEach(({ field }) => {
@@ -69,41 +71,41 @@ function apiErrorToFormErrors(error) {
     })
     if (Object.keys(found).length > 0) return found
   }
-  return { form: error?.message || 'Something went wrong. Please try again.' }
+  return { form: error?.message || common.unexpectedError }
 }
 
 // Returns an object of error messages. Empty object = everything is valid.
-function validate(form) {
+function validate(form, t) {
   const errors = {}
 
-  if (!form.name.trim()) errors.name = 'Product name is required.'
+  if (!form.name.trim()) errors.name = t.nameRequired
 
   if (!form.category) {
-    errors.category = 'Please choose a category.'
+    errors.category = t.chooseCategory
   } else if (form.category === OTHER_CATEGORY) {
     const typed = cleanName(form.customCategory)
-    if (!typed) errors.customCategory = 'Enter a name for the new category.'
-    else if (typed.length > 30) errors.customCategory = 'Keep the name under 30 characters.'
+    if (!typed) errors.customCategory = t.enterNewCategory
+    else if (typed.length > 30) errors.customCategory = t.categoryLength
   }
 
-  if (!form.unit) errors.unit = 'Please choose a unit.'
+  if (!form.unit) errors.unit = t.chooseUnit
 
   const price = Number(form.price)
   if (form.price.trim() === '') {
-    errors.price = 'Selling price is required.'
+    errors.price = t.requiredPrice
   } else if (!Number.isFinite(price) || price < 0) {
-    errors.price = 'Enter a valid price (0 or more).'
+    errors.price = t.validPrice
   }
 
   if (form.costPrice && (!Number.isFinite(Number(form.costPrice)) || Number(form.costPrice) < 0)) {
-    errors.costPrice = 'Enter a valid buying price (0 or more).'
+    errors.costPrice = t.validBuyingPrice
   }
 
   if (!/^\d+$/.test(form.quantity.trim())) {
-    errors.quantity = 'Enter a whole number (0 or more).'
+    errors.quantity = t.validQuantity
   }
   if (!/^\d+$/.test(form.lowStockThreshold.trim())) {
-    errors.lowStockThreshold = 'Enter a whole number (0 or more).'
+    errors.lowStockThreshold = t.validQuantity
   }
 
   return errors
@@ -126,27 +128,27 @@ function Field({ id, label, error, hint, className = '', children }) {
   )
 }
 
-function ProductFields({ form, errors, categories, handleChange, draft }) {
+function ProductFields({ form, errors, categories, handleChange, draft, t, appT }) {
   const prefix = useId()
   const fieldId = (field) => `${prefix}-${field}`
   const listedCategories = categories.filter((name) => name !== OTHER_CATEGORY)
 
   return (
     <div className="grid gap-4 sm:grid-cols-2">
-      <Field id={fieldId('name')} label="Product Name" error={errors.name} className="sm:col-span-2">
+      <Field id={fieldId('name')} label={t.productName} error={errors.name} className="sm:col-span-2">
         <input
           id={fieldId('name')}
           name="name"
           type="text"
           value={form.name}
           onChange={handleChange}
-          placeholder="e.g. Fresh Milk"
+          placeholder={t.namePlaceholder}
           aria-invalid={Boolean(errors.name)}
           className={inputClasses}
         />
       </Field>
 
-      <Field id={fieldId('category')} label="Category" error={errors.category}>
+      <Field id={fieldId('category')} label={t.category} error={errors.category}>
         <select
           id={fieldId('category')}
           name="category"
@@ -155,17 +157,17 @@ function ProductFields({ form, errors, categories, handleChange, draft }) {
           aria-invalid={Boolean(errors.category)}
           className={inputClasses}
         >
-          <option value="">Select category</option>
+          <option value="">{t.selectCategory}</option>
           {listedCategories.map((name) => (
             <option key={name} value={name}>
-              {name}
+              {getLocalizedCategory(name, appT.inventory.categories)}
             </option>
           ))}
-          <option value={OTHER_CATEGORY}>Other (add new category)</option>
+          <option value={OTHER_CATEGORY}>{t.otherCategory}</option>
         </select>
       </Field>
 
-      <Field id={fieldId('unit')} label="Unit" error={errors.unit}>
+      <Field id={fieldId('unit')} label={t.unit} error={errors.unit}>
         <select
           id={fieldId('unit')}
           name="unit"
@@ -174,10 +176,10 @@ function ProductFields({ form, errors, categories, handleChange, draft }) {
           aria-invalid={Boolean(errors.unit)}
           className={inputClasses}
         >
-          <option value="">Select unit</option>
+          <option value="">{t.selectUnit}</option>
           {units.map((name) => (
             <option key={name} value={name}>
-              {name}
+              {getLocalizedCategory(name, appT.inventory.unitLabels)}
             </option>
           ))}
         </select>
@@ -187,9 +189,9 @@ function ProductFields({ form, errors, categories, handleChange, draft }) {
       {form.category === OTHER_CATEGORY && (
         <Field
           id={fieldId('customCategory')}
-          label="New Category Name"
+          label={t.newCategory}
           error={errors.customCategory}
-          hint="This category will be added to your category list and filters."
+          hint={t.categoryHint}
           className="sm:col-span-2"
         >
           <input
@@ -199,7 +201,7 @@ function ProductFields({ form, errors, categories, handleChange, draft }) {
             maxLength={30}
             value={form.customCategory}
             onChange={handleChange}
-            placeholder="e.g. Snacks"
+            placeholder={t.categoryPlaceholder}
             autoFocus
             aria-invalid={Boolean(errors.customCategory)}
             className={inputClasses}
@@ -207,7 +209,7 @@ function ProductFields({ form, errors, categories, handleChange, draft }) {
         </Field>
       )}
 
-      <Field id={fieldId('price')} label="Selling Price (₹)" error={errors.price}>
+      <Field id={fieldId('price')} label={t.sellingPrice} error={errors.price}>
         <input
           id={fieldId('price')}
           name="price"
@@ -216,7 +218,7 @@ function ProductFields({ form, errors, categories, handleChange, draft }) {
           step="0.01"
           value={form.price}
           onChange={handleChange}
-          placeholder="e.g. 56"
+          placeholder={t.quantityPricePlaceholder.replace('{value}', '56')}
           aria-invalid={Boolean(errors.price)}
           className={inputClasses}
         />
@@ -224,7 +226,7 @@ function ProductFields({ form, errors, categories, handleChange, draft }) {
 
 
       {draft && (
-        <Field id={fieldId('costPrice')} label="Buying Price (₹)" error={errors.costPrice}>
+        <Field id={fieldId('costPrice')} label={t.buyingPrice} error={errors.costPrice}>
           <input
             id={fieldId('costPrice')}
             name="costPrice"
@@ -241,9 +243,9 @@ function ProductFields({ form, errors, categories, handleChange, draft }) {
 
       <Field
         id={fieldId('quantity')}
-        label={draft ? 'Opening Stock' : 'Available Quantity'}
+        label={draft ? t.openingStock : t.availableQuantity}
         error={errors.quantity}
-        hint={draft ? 'Enter stock already on hand before this transaction.' : undefined}
+        hint={draft ? t.openingStockHint : undefined}
       >
         <input
           id={fieldId('quantity')}
@@ -253,7 +255,7 @@ function ProductFields({ form, errors, categories, handleChange, draft }) {
           step="1"
           value={form.quantity}
           onChange={handleChange}
-          placeholder="e.g. 120"
+          placeholder={t.quantityPlaceholder}
           aria-invalid={Boolean(errors.quantity)}
           className={inputClasses}
         />
@@ -261,9 +263,9 @@ function ProductFields({ form, errors, categories, handleChange, draft }) {
 
       <Field
         id={fieldId('lowStockThreshold')}
-        label="Low-Stock Threshold"
+        label={t.threshold}
         error={errors.lowStockThreshold}
-        hint="The product is marked Low Stock when its quantity is at or below this number."
+        hint={t.thresholdHint}
         className="sm:col-span-2"
       >
         <input
@@ -274,7 +276,7 @@ function ProductFields({ form, errors, categories, handleChange, draft }) {
           step="1"
           value={form.lowStockThreshold}
           onChange={handleChange}
-          placeholder="e.g. 50"
+          placeholder={t.thresholdPlaceholder}
           aria-invalid={Boolean(errors.lowStockThreshold)}
           className={inputClasses}
         />
@@ -290,6 +292,8 @@ const submitButton =
   'rounded-full bg-forest px-5 py-2 text-sm font-medium text-white hover:bg-deep disabled:opacity-60'
 
 function ProductFormModal({ product, draftProducts, categories = [], onSave, onClose }) {
+  const appT = useAppTranslations()
+  const t = appT.inventory.productForm
   const isEditing = Boolean(product)
   const fromDraft = Boolean(draftProducts)
   const [rows, setRows] = useState(() =>
@@ -330,9 +334,9 @@ function ProductFormModal({ product, draftProducts, categories = [], onSave, onC
     const names = new Set()
     const foundErrors = {}
     for (const { form, index } of targets) {
-      const issues = validate(form)
+      const issues = validate(form, t)
       const normalized = cleanName(form.name).toLowerCase()
-      if (names.has(normalized)) issues.name = 'This name is already in the batch. Add it once, then select it in the draft.'
+      if (names.has(normalized)) issues.name = t.duplicateBatch
       names.add(normalized)
       if (Object.keys(issues).length > 0) foundErrors[index] = issues
     }
@@ -358,7 +362,7 @@ function ProductFormModal({ product, draftProducts, categories = [], onSave, onC
           }, draft)
           setRows((current) => current.map((row, position) => position === index ? { ...row, saved: true } : row))
         } catch (error) {
-          failures[index] = apiErrorToFormErrors(error)
+          failures[index] = apiErrorToFormErrors(error, t, appT.common)
         }
       }
       setErrors(failures)
@@ -385,10 +389,10 @@ function ProductFormModal({ product, draftProducts, categories = [], onSave, onC
         className={`flex max-h-[90dvh] w-full flex-col overflow-hidden rounded-2xl bg-white shadow-xl ${fromDraft ? 'max-w-3xl' : 'max-w-lg'}`}
       >
         <div className="flex shrink-0 items-center justify-between px-6 pt-6">
-          <h2 id={titleId} className="text-xl font-semibold text-ink">{isEditing ? 'Edit Product' : 'Add Product'}</h2>
+          <h2 id={titleId} className="text-xl font-semibold text-ink">{isEditing ? t.editTitle : t.addTitle}</h2>
           <button
             type="button"
-            aria-label="Close"
+            aria-label={t.close}
             onClick={onClose}
             disabled={isSaving}
             className="flex h-9 w-9 items-center justify-center rounded-full text-muted hover:bg-sage-light hover:text-forest disabled:opacity-60"
@@ -408,12 +412,12 @@ function ProductFormModal({ product, draftProducts, categories = [], onSave, onC
                 {fromDraft && (
                   <>
                     <legend className="max-w-full break-words px-1 text-sm font-semibold text-ink">
-                      {draftProductName(draft) || `Draft item ${index + 1}`}
+                      {draftProductName(draft) || t.draftItem.replace('{number}', index + 1)}
                     </legend>
                     <p className="mb-3 text-xs text-muted">
-                      {saved ? 'Added to Inventory' : [
-                        draft.quantity && `${draft.mode === 'purchase' ? 'Purchase quantity' : draft.mode === 'sale' ? 'Sale quantity' : 'Draft quantity'}: ${draftQuantityLabel(draft)}`,
-                        !draft.mode && draft.priceTouched && `Extracted rate ₹${draft.unitPrice}`,
+                      {saved ? t.addedToInventory : [
+                        draft.quantity && `${draft.mode === 'purchase' ? t.purchaseQuantity : draft.mode === 'sale' ? t.saleQuantity : t.draftQuantity}: ${draftQuantityLabel(draft)}`,
+                        !draft.mode && draft.priceTouched && t.extractedRate.replace('{price}', draft.unitPrice),
                       ].filter(Boolean).join(' · ')}
                     </p>
                   </>
@@ -423,6 +427,8 @@ function ProductFormModal({ product, draftProducts, categories = [], onSave, onC
                   errors={errors[index] ?? {}}
                   categories={categories}
                   draft={draft}
+                  t={t}
+                  appT={appT}
                   handleChange={(event) => handleChange(index, event)}
                 />
                 {errors[index]?.form && (
@@ -432,18 +438,24 @@ function ProductFormModal({ product, draftProducts, categories = [], onSave, onC
             ))}
           </div>
           <div className="flex shrink-0 flex-wrap justify-end gap-2 border-t border-line px-6 py-4">
-            <button type="button" disabled={isSaving} onClick={onClose} className={actionButton}>Cancel</button>
+            <button type="button" disabled={isSaving} onClick={onClose} className={actionButton}>{t.cancel}</button>
             <button
               type="submit"
               value="single"
               disabled={isSaving || rows[0].saved}
               className={rows.length > 1 ? actionButton : submitButton}
             >
-              {isSaving && rows.length === 1 ? 'Saving...' : isEditing ? 'Save Changes' : rows.length > 1 ? 'Add this product' : 'Add Product'}
+              {isSaving && rows.length === 1
+                ? t.saving
+                : isEditing
+                  ? t.saveChanges
+                  : rows.length > 1
+                    ? t.addThisProduct
+                    : t.addTitle}
             </button>
             {rows.length > 1 && (
               <button type="submit" value="all" disabled={isSaving} className={submitButton}>
-                {isSaving ? 'Saving...' : 'Add all products'}
+                {isSaving ? t.saving : t.addAllProducts}
               </button>
             )}
           </div>

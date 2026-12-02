@@ -1,10 +1,12 @@
 import { useEffect } from 'react'
 import { TriangleAlert } from 'lucide-react'
 import StockStatusBadge from './StockStatusBadge'
-import { getStockStatus } from '../utils/inventoryUtils'
+import { useAppTranslations } from '../context/LanguageContext'
+import { getStockStatus, getLocalizedUnit } from '../utils/inventoryUtils'
 import { useLockBodyScroll } from '../utils/useLockBodyScroll'
 
 function LowStockAlertModal({ alert, onClose, onViewInventory }) {
+  const t = useAppTranslations()
   useLockBodyScroll(true)
 
   useEffect(() => {
@@ -28,14 +30,16 @@ function LowStockAlertModal({ alert, onClose, onViewInventory }) {
   let title
   let message
   if (isSummary) {
-    title = items.length === 1 ? '1 product needs restocking' : `${items.length} products need restocking`
-    message = 'These products are low on stock or have run out.'
+    title = items.length === 1
+      ? t.inventory.alerts.summaryOne
+      : t.inventory.alerts.summaryMany.replace('{count}', items.length)
+    message = t.inventory.alerts.summaryMessage
   } else if (allOut) {
-    title = 'Product is out of stock'
-    message = `${items[0].name} has run out of stock.`
+    title = t.inventory.alerts.outTitle
+    message = t.inventory.alerts.outMessage.replace('{name}', items[0].name)
   } else {
-    title = 'Low stock warning'
-    message = `${items[0].name} is running low. Consider restocking soon.`
+    title = t.inventory.alerts.lowTitle
+    message = t.inventory.alerts.lowMessage.replace('{name}', items[0].name)
   }
 
   return (
@@ -76,7 +80,7 @@ function LowStockAlertModal({ alert, onClose, onViewInventory }) {
               <div className="min-w-0">
                 <p className="truncate text-sm font-medium text-ink">{item.name}</p>
                 <p className="text-xs text-muted">
-                  {item.quantity} {item.unit} left · Min: {item.lowStockThreshold}
+                  {item.quantity} {getLocalizedUnit(item.unit, t.inventory.unitLabels)} {t.inventory.alerts.left} · {t.inventory.alerts.minimum.replace('{quantity}', item.lowStockThreshold)}
                 </p>
               </div>
               <StockStatusBadge status={getStockStatus(item)} />
@@ -90,14 +94,14 @@ function LowStockAlertModal({ alert, onClose, onViewInventory }) {
             onClick={onClose}
             className="rounded-full border border-line px-5 py-2 text-sm font-medium text-ink transition-colors hover:bg-cream"
           >
-            Dismiss
+            {t.inventory.alerts.dismiss}
           </button>
           <button
             type="button"
             onClick={onViewInventory}
             className="rounded-full bg-forest px-5 py-2 text-sm font-medium text-white transition-colors hover:bg-deep"
           >
-            Go to inventory
+            {t.inventory.alerts.goToInventory}
           </button>
         </div>
       </div>

@@ -3,6 +3,7 @@ import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-
 import { useAuth, useInventory, useProfile } from './context/contextValues'
 import ProtectedRoute from './context/ProtectedRoute'
 import Dashboard from './pages/Dashboard'
+import ActivityHistoryPage from './pages/ActivityHistoryPage'
 import HelpSupport from './components/settings/HelpSupport'
 import SettingsPage from './components/settings/SettingsPage'
 import Header from './components/Header'
@@ -17,10 +18,11 @@ import Sidebar from './components/Sidebar'
 import SignIn from './SignIn'
 import ForgotPassword from './ForgotPassword'
 import { translations } from './context/language'
+import { useAppTranslations, useLanguage } from './context/LanguageContext'
 import { fetchSettings, toLanguagePreferences } from './utils/settingsApi'
 import { applyTheme } from './utils/theme'
 import { pages } from './data/pages'
-import { getCategoryOptions, getGreeting, getStockStatus } from './utils/inventoryUtils'
+import { getCategoryOptions, getStockStatus } from './utils/inventoryUtils'
 import { newId } from './utils/stockEntry'
 
 const SalesInsightsPage = lazy(() => import('./components/sales/SalesInsightsPage'))
@@ -43,18 +45,32 @@ function needsAttention(product) {
 
 // The title and subtitle shown in the header (and above the page on small screens). The
 // dashboard greets the owner by name; every other page uses its own name.
-function getPageHeading(pageId, profile) {
+function getPageHeading(pageId, profile, t) {
   const page = pages.find((item) => item.id === pageId) ?? pages[0]
   if (page.id === 'dashboard') {
     const name = profile ? `, ${profile.firstName}` : ''
-    return { title: `${getGreeting()}${name} 👋`, subtitle: page.subtitle }
+    const hour = new Date().getHours()
+    const greeting = hour < 12
+      ? t.dashboard.goodMorning
+      : hour < 18
+        ? t.dashboard.goodAfternoon
+        : t.dashboard.goodEvening
+    return {
+      title: `${greeting}${name} 👋`,
+      subtitle: t.pages.subtitles.dashboard,
+    }
   }
-  return { title: page.label, subtitle: page.subtitle }
+  return {
+    title: t.pages.labels[page.id] ?? page.label,
+    subtitle: t.pages.subtitles[page.id] ?? page.subtitle,
+  }
 }
 
 function App() {
   const navigate = useNavigate()
   const location = useLocation()
+  const { updatePreferences } = useLanguage()
+  const appT = useAppTranslations()
   const { isAuthenticated, signOut } = useAuth()
   const { profile } = useProfile()
   const {
@@ -101,14 +117,17 @@ function App() {
           console.error('Unable to remember the language preferences.', error)
         }
         applyTheme(preferences.theme)
-        if (translations[preferences.language]) setLanguage(preferences.language)
+        if (translations[preferences.language]) {
+          setLanguage(preferences.language)
+          updatePreferences(preferences)
+        }
       })
       .catch((error) => console.error('Unable to load the saved preferences.', error))
 
     return () => {
       cancelled = true
     }
-  }, [isAuthenticated])
+  }, [isAuthenticated, updatePreferences])
 
   useEffect(() => {
     if (!isSidebarOpen) return
@@ -233,10 +252,8 @@ function App() {
   function renderDashboardPage(
     pageId,
     content,
-    { showSmallScreenHeading = false, headingAction = null } = {},
+    { showSmallScreenHeading = false, headingAction = null, heading = getPageHeading(pageId, profile, appT) } = {},
   ) {
-    const heading = getPageHeading(pageId, profile)
-
     return (
       <div className="app">
         {renderChrome(heading, pageId)}
@@ -252,7 +269,7 @@ function App() {
   }
 
   function renderInventoryPage() {
-    const heading = getPageHeading('inventory', profile)
+    const heading = getPageHeading('inventory', profile, appT)
 
     return (
       <div className="min-h-screen bg-cream">
@@ -281,8 +298,8 @@ function App() {
 
   function renderUpdateStockPage() {
     const heading = {
-      title: 'Update Stock',
-      subtitle: 'Record sales and purchases to keep your stock accurate.',
+      title: appT.stock.updateTitle,
+      subtitle: appT.stock.updateSubtitle,
     }
 
     return (
@@ -307,7 +324,7 @@ function App() {
   }
 
   function renderSalesPage() {
-    const heading = getPageHeading('analytics', profile)
+    const heading = getPageHeading('analytics', profile, appT)
 
     return (
       <div className="min-h-screen bg-cream">
@@ -344,6 +361,10 @@ function App() {
             showSmallScreenHeading: true,
             headingAction: <PeriodSelect value={period} onChange={setPeriod} />,
           }))} />
+          <Route path="/dashboard/activity" element={protectedPage(renderDashboardPage('dashboard', <ActivityHistoryPage initialPeriod={period} />, {
+            showSmallScreenHeading: true,
+            heading: { title: appT.dashboard.recentActivity, subtitle: appT.dashboard.activityHistoryDescription },
+          }))} />
           <Route path="/inventory" element={protectedPage(renderInventoryPage())} />
           <Route path="/inventory/update-stock" element={protectedPage(renderUpdateStockPage())} />
           <Route path="/analytics" element={protectedPage(renderSalesPage())} />
@@ -360,7 +381,10 @@ function App() {
               'settings',
               <SettingsPage
                 language={language}
-                onLanguageChange={setLanguage}
+                onPreferencesChange={(preferences) => {
+                  setLanguage(preferences.language)
+                  updatePreferences(preferences)
+                }}
                 t={translations[language] ?? translations.English}
               />,
             ))}

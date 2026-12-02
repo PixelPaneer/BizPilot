@@ -1,4 +1,5 @@
 import { ArrowLeft, ArrowRight } from 'lucide-react'
+import { useAppTranslations } from '../context/LanguageContext'
 
 // Builds a list like [1, '...', 4, 5, 6, '...', 12]
 function getPageNumbers(currentPage, totalPages) {
@@ -23,6 +24,7 @@ const arrowButtonClasses =
   'flex items-center gap-2 rounded-lg border border-line px-3 py-2 text-sm font-medium text-ink transition-colors hover:bg-sage-light disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent'
 
 function Pagination({ currentPage, totalPages, totalItems, pageSize, onPageChange }) {
+  const t = useAppTranslations()
   if (totalPages <= 1) return null
 
   const firstItem = (currentPage - 1) * pageSize + 1
@@ -30,11 +32,14 @@ function Pagination({ currentPage, totalPages, totalItems, pageSize, onPageChang
 
   return (
     <nav
-      aria-label="Pagination"
+      aria-label={t.inventory.pageNavigation}
       className="mt-4 flex flex-col items-center gap-3 border-t border-line pt-4 sm:flex-row sm:justify-between"
     >
       <p className="text-sm text-muted">
-        Showing {firstItem}–{lastItem} of {totalItems} products
+        {t.inventory.showing
+          .replace('{first}', firstItem)
+          .replace('{last}', lastItem)
+          .replace('{total}', totalItems)}
       </p>
 
       <div className="flex items-center gap-1">
@@ -45,8 +50,8 @@ function Pagination({ currentPage, totalPages, totalItems, pageSize, onPageChang
           className={arrowButtonClasses}
         >
           <ArrowLeft size={16} aria-hidden="true" />
-          <span className="hidden sm:inline">Previous</span>
-          <span className="sr-only sm:hidden">Previous page</span>
+          <span className="hidden sm:inline">{t.common.previous}</span>
+          <span className="sr-only sm:hidden">{t.inventory.previousPage}</span>
         </button>
 
         {/* Page numbers: tablets and bigger */}
@@ -61,7 +66,7 @@ function Pagination({ currentPage, totalPages, totalItems, pageSize, onPageChang
                 key={page}
                 type="button"
                 onClick={() => onPageChange(page)}
-                aria-label={`Page ${page}`}
+                aria-label={`${t.common.page} ${page}`}
                 aria-current={page === currentPage ? 'page' : undefined}
                 className={`h-9 min-w-9 rounded-lg px-2 text-sm font-medium transition-colors ${
                   page === currentPage
@@ -77,7 +82,9 @@ function Pagination({ currentPage, totalPages, totalItems, pageSize, onPageChang
 
         {/* Short text instead of numbers: phones */}
         <span className="px-3 text-sm text-ink sm:hidden">
-          Page {currentPage} of {totalPages}
+          {t.inventory.pageOf
+            .replace('{current}', currentPage)
+            .replace('{total}', totalPages)}
         </span>
 
         <button
@@ -86,8 +93,8 @@ function Pagination({ currentPage, totalPages, totalItems, pageSize, onPageChang
           disabled={currentPage === totalPages}
           className={arrowButtonClasses}
         >
-          <span className="hidden sm:inline">Next</span>
-          <span className="sr-only sm:hidden">Next page</span>
+          <span className="hidden sm:inline">{t.common.next}</span>
+          <span className="sr-only sm:hidden">{t.inventory.nextPage}</span>
           <ArrowRight size={16} aria-hidden="true" />
         </button>
       </div>

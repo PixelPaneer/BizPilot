@@ -2,9 +2,7 @@ import { useRef, useState } from 'react'
 import { ChevronDown, LogOut } from 'lucide-react'
 import { useProfile } from '../context/contextValues'
 import { useClickOutside } from '../utils/useClickOutside'
-
-// There is one kind of account: the owner of the shop.
-const ROLE_LABEL = 'Business Owner'
+import { useAppTranslations } from '../context/LanguageContext'
 
 function getInitials(name) {
   const words = name.trim().split(/\s+/).filter(Boolean)
@@ -17,6 +15,7 @@ function ProfileMenu({ onSignOut }) {
   const [isOpen, setIsOpen] = useState(false)
   const menuRef = useRef(null)
   const { profile } = useProfile()
+  const t = useAppTranslations().profile
   const name = profile ? `${profile.firstName} ${profile.lastName}`.trim() : ''
   const initials = name ? getInitials(name) : '·'
   useClickOutside(menuRef, () => setIsOpen(false))
@@ -30,7 +29,7 @@ function ProfileMenu({ onSignOut }) {
     <div className="relative" ref={menuRef}>
       <button
         type="button"
-        aria-label="Open profile menu"
+        aria-label={t.open}
         aria-expanded={isOpen}
         onClick={() => setIsOpen((open) => !open)}
         className="flex shrink-0 items-center gap-2 whitespace-nowrap rounded-xl border border-line bg-white p-1 transition-colors hover:bg-sage-light md:py-1 md:pl-1 md:pr-2.5 xl:gap-2.5 xl:rounded-2xl xl:py-1.5 xl:pl-1.5 xl:pr-3"
@@ -42,7 +41,7 @@ function ProfileMenu({ onSignOut }) {
           <span className="block truncate text-[0.8rem] font-semibold leading-tight text-ink xl:text-sm">
             {name || '...'}
           </span>
-          <span className="hidden text-xs leading-tight text-muted xl:block">{ROLE_LABEL}</span>
+          <span className="hidden text-xs leading-tight text-muted xl:block">{t.role}</span>
         </span>
         <ChevronDown size={16} aria-hidden="true" className="hidden text-muted md:block" />
       </button>
@@ -53,7 +52,7 @@ function ProfileMenu({ onSignOut }) {
               {initials}
             </div>
             <p className="mt-3 font-semibold text-ink">{name || '...'}</p>
-            <p className="text-sm text-muted">{ROLE_LABEL}</p>
+            <p className="text-sm text-muted">{t.role}</p>
             {profile?.businessName && <p className="text-sm text-muted">{profile.businessName}</p>}
             {profile?.email && <p className="text-sm text-muted">{profile.email}</p>}
           </div>
@@ -63,7 +62,7 @@ function ProfileMenu({ onSignOut }) {
             className="mt-4 flex w-full items-center justify-center gap-2 rounded-full border border-line py-2 text-sm font-medium text-ink transition-colors hover:bg-sage-light"
           >
             <LogOut size={16} aria-hidden="true" />
-            Sign out
+            {t.signOut}
           </button>
         </div>
       )}

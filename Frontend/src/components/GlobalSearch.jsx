@@ -1,8 +1,9 @@
 import { useRef, useState } from 'react'
 import { Search, X } from 'lucide-react'
 import { pages } from '../data/pages'
+import { useAppTranslations } from '../context/LanguageContext'
 import { useClickOutside } from '../utils/useClickOutside'
-import { getCategoryEmoji } from '../utils/inventoryUtils'
+import { getCategoryEmoji, getLocalizedCategory } from '../utils/inventoryUtils'
 
 const MAX_PRODUCT_RESULTS = 5
 
@@ -10,11 +11,14 @@ function GlobalSearch({ products, onNavigate, onSelectProduct }) {
   const [query, setQuery] = useState('')
   const [isOpen, setIsOpen] = useState(false)
   const containerRef = useRef(null)
+  const t = useAppTranslations()
 
   useClickOutside(containerRef, () => setIsOpen(false))
 
   const text = query.trim().toLowerCase()
-  const matchingPages = text ? pages.filter((page) => page.label.toLowerCase().includes(text)) : []
+  const matchingPages = text
+    ? pages.filter((page) => t.navigation.pages[page.id].toLowerCase().includes(text))
+    : []
   const matchingProducts = text
     ? products
         .filter((product) => product.name.toLowerCase().includes(text))
@@ -58,8 +62,8 @@ function GlobalSearch({ products, onNavigate, onSelectProduct }) {
       />
       <input
         type="text"
-        aria-label="Search pages and products"
-        placeholder="Search pages & products..."
+        aria-label={t.header.searchLabel}
+        placeholder={t.header.searchPlaceholder}
         value={query}
         onChange={(event) => {
           setQuery(event.target.value)
@@ -73,7 +77,7 @@ function GlobalSearch({ products, onNavigate, onSelectProduct }) {
       {query && (
         <button
           type="button"
-          aria-label="Clear search"
+          aria-label={t.header.clearSearch}
           onClick={finish}
           className="absolute right-2 top-1/2 flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded-full text-muted hover:bg-sage-light hover:text-forest"
         >
@@ -85,14 +89,14 @@ function GlobalSearch({ products, onNavigate, onSelectProduct }) {
         <div className="fixed left-4 right-4 top-[4.75rem] z-50 max-h-[70vh] overflow-y-auto rounded-xl border border-line bg-white p-2 shadow-lg sm:absolute sm:left-auto sm:right-0 sm:top-full sm:mt-2 sm:w-96">
           {!hasResults && (
             <p className="px-3 py-4 text-center text-sm text-muted">
-              No pages or products match "{query.trim()}".
+              {t.header.noResults.replace('{query}', query.trim())}
             </p>
           )}
 
           {matchingPages.length > 0 && (
             <div>
               <p className="px-3 pb-1 pt-2 text-xs font-medium uppercase tracking-wide text-muted">
-                Pages
+                {t.header.pages}
               </p>
               {matchingPages.map((page) => {
                 const Icon = page.icon
@@ -104,7 +108,7 @@ function GlobalSearch({ products, onNavigate, onSelectProduct }) {
                     className={resultClasses}
                   >
                     <Icon size={16} aria-hidden="true" className="text-forest" />
-                    {page.label}
+                    {t.navigation.pages[page.id]}
                   </button>
                 )
               })}
@@ -114,7 +118,7 @@ function GlobalSearch({ products, onNavigate, onSelectProduct }) {
           {matchingProducts.length > 0 && (
             <div>
               <p className="px-3 pb-1 pt-2 text-xs font-medium uppercase tracking-wide text-muted">
-                Products
+                {t.header.products}
               </p>
               {matchingProducts.map((product) => (
                 <button
@@ -125,7 +129,9 @@ function GlobalSearch({ products, onNavigate, onSelectProduct }) {
                 >
                   <span aria-hidden="true">{getCategoryEmoji(product.category)}</span>
                   <span className="flex-1 truncate">{product.name}</span>
-                  <span className="text-xs text-muted">{product.category}</span>
+                  <span className="text-xs text-muted">
+                    {getLocalizedCategory(product.category, t.inventory.categories)}
+                  </span>
                 </button>
               ))}
             </div>

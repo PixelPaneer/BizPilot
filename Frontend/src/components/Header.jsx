@@ -4,10 +4,12 @@ import BrandLogo from './BrandLogo'
 import GlobalSearch from './GlobalSearch'
 import ProfileMenu from './ProfileMenu'
 import { useClickOutside } from '../utils/useClickOutside'
+import { useAppTranslations } from '../context/LanguageContext'
 
 function NotificationBell({ count, onOpenAlerts }) {
   const [showEmpty, setShowEmpty] = useState(false)
   const bellRef = useRef(null)
+  const t = useAppTranslations()
   useClickOutside(bellRef, () => setShowEmpty(false))
 
   function handleClick() {
@@ -20,7 +22,9 @@ function NotificationBell({ count, onOpenAlerts }) {
       <button
         type="button"
         onClick={handleClick}
-        aria-label={count > 0 ? `Stock alerts: ${count} products need attention` : 'Notifications: no alerts'}
+        aria-label={count > 0
+          ? t.header.stockAlerts.replace('{count}', count)
+          : t.header.notifications}
         className="relative flex h-10 w-10 items-center justify-center rounded-xl border border-line bg-white text-forest transition-colors hover:bg-sage-light"
       >
         <Bell size={18} aria-hidden="true" />
@@ -30,7 +34,7 @@ function NotificationBell({ count, onOpenAlerts }) {
       </button>
       {showEmpty && (
         <div className="absolute right-0 z-20 mt-2 w-56 rounded-xl border border-line bg-white p-4 text-center text-sm text-muted shadow-lg">
-          You're all caught up. No stock alerts.
+          {t.header.caughtUp}
         </div>
       )}
     </div>
@@ -48,12 +52,14 @@ function Header({
   onOpenAlerts,
   onSignOut,
 }) {
+  const t = useAppTranslations()
+
   return (
     <header className="header-divider sticky top-0 z-50 h-[var(--header-h)] bg-[var(--cream)]">
       <div className="header-inner flex h-full items-center gap-3">
         <button
           type="button"
-          aria-label={isMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
+          aria-label={isMenuOpen ? t.navigation.close : t.navigation.open}
           aria-expanded={isMenuOpen}
           aria-controls="main-navigation"
           onClick={onMenuToggle}

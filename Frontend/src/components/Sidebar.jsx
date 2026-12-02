@@ -1,7 +1,10 @@
 import { useEffect } from 'react'
 import { pages } from '../data/pages'
+import { useAppTranslations } from '../context/LanguageContext'
 
 function Sidebar({ activePage, onNavigate, isOpen, onClose }) {
+  const t = useAppTranslations()
+
   useEffect(() => {
     if (!isOpen) return
     function handleKeyDown(event) {
@@ -22,7 +25,7 @@ function Sidebar({ activePage, onNavigate, isOpen, onClose }) {
       )}
       <aside
         id="main-navigation"
-        aria-label="Main navigation"
+        aria-label={t.navigation.label}
         className={`fixed left-0 top-[var(--header-h)] z-40 h-[calc(100dvh-var(--header-h))] w-64 overflow-y-auto border-r border-line bg-paper p-3 shadow-xl transition-[transform,visibility] duration-200 ${
           isOpen ? 'translate-x-0' : '-translate-x-full invisible'
         }`}
@@ -46,7 +49,7 @@ function Sidebar({ activePage, onNavigate, isOpen, onClose }) {
                   aria-hidden="true"
                   className={isActive ? 'text-forest' : 'text-muted'}
                 />
-                {page.label}
+                {t.navigation.pages[page.id]}
               </button>
             )
           })}

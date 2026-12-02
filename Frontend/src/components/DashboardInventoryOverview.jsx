@@ -1,22 +1,25 @@
 import { Link } from 'react-router-dom'
 import { ArrowRight } from 'lucide-react'
+import { useAppTranslations } from '../context/LanguageContext'
 import { toPercent } from '../utils/inventoryUtils'
 
 function DashboardInventoryOverview({ stats }) {
+  const t = useAppTranslations()
+
   if (stats.total === 0) {
     return (
       <section className="card">
         <div className="card__head">
           <div>
-            <h2>Inventory Overview</h2>
-            <p>Current stock status across all products</p>
+            <h2>{t.dashboard.inventoryOverview}</h2>
+            <p>{t.dashboard.stockStatus}</p>
           </div>
           <Link to="/inventory" className="link-more">
-            View inventory <ArrowRight size={14} />
+            {t.dashboard.viewInventory} <ArrowRight size={14} />
           </Link>
         </div>
         <p className="py-6 text-center text-sm text-muted">
-          You have no products yet. Add your first product to see your stock status here.
+          {t.dashboard.noProducts}
         </p>
       </section>
     )
@@ -41,18 +44,18 @@ function DashboardInventoryOverview({ stats }) {
     <section className="card">
       <div className="card__head">
         <div>
-          <h2>Inventory Overview</h2>
-          <p>Current stock status across all products</p>
+        <h2>{t.dashboard.inventoryOverview}</h2>
+        <p>{t.dashboard.stockStatus}</p>
         </div>
         <Link to="/inventory" className="link-more">
-          View inventory <ArrowRight size={14} />
+        {t.dashboard.viewInventory} <ArrowRight size={14} />
         </Link>
       </div>
       <div className="stock-bar-wrap">
         <div
           className="stock-bar"
           role="img"
-          aria-label={`${inPct}% in stock, ${lowPct}% low, ${outPct}% out of stock`}
+          aria-label={`${inPct}% ${t.inventory.status.inStock.toLowerCase()}, ${lowPct}% ${t.inventory.status.lowStock.toLowerCase()}, ${outPct}% ${t.inventory.status.outOfStock.toLowerCase()}`}
         >
           {segments.map((segment) => (
             <div

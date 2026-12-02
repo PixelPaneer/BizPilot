@@ -3,14 +3,8 @@ import { Bell, Calendar, ChevronDown, Menu } from 'lucide-react'
 import BrandLogo from './BrandLogo'
 import ProfileMenu from './ProfileMenu'
 import user from '../data/user'
+import { useAppTranslations } from '../context/LanguageContext'
 import useClickOutside from '../utils/useClickOutside'
-import { getGreeting } from '../utils/inventoryUtils'
-
-const periods = [
-  { value: 'week', label: 'This Week' },
-  { value: 'month', label: 'This Month' },
-  { value: 'year', label: 'This Year' },
-]
 
 function DashboardHeader({
   onToggleSidebar,
@@ -25,9 +19,21 @@ function DashboardHeader({
   const [showEmptyNotifications, setShowEmptyNotifications] = useState(false)
   const periodRef = useRef(null)
   const notificationRef = useRef(null)
+  const t = useAppTranslations()
+  const periods = [
+    { value: 'week', label: t.sales.last7 },
+    { value: 'month', label: t.sales.thisMonth },
+    { value: 'year', label: t.dashboard.thisYear },
+  ]
   useClickOutside(periodRef, () => setPeriodOpen(false))
   useClickOutside(notificationRef, () => setShowEmptyNotifications(false))
   const current = periods.find((item) => item.value === period) ?? periods[1]
+  const hour = new Date().getHours()
+  const greetingKey = hour < 12
+    ? 'goodMorning'
+    : hour < 17
+      ? 'goodAfternoon'
+      : 'goodEvening'
 
   function handleNotificationsClick() {
     if (alertCount > 0) {
@@ -35,7 +41,6 @@ function DashboardHeader({
       onOpenAlerts()
       return
     }
-
     setShowEmptyNotifications((open) => !open)
   }
 
@@ -44,7 +49,7 @@ function DashboardHeader({
       <button
         className="icon-btn burger"
         onClick={onToggleSidebar}
-        aria-label={sidebarOpen ? 'Close sidebar' : 'Open sidebar'}
+        aria-label={sidebarOpen ? t.navigation.close : t.navigation.open}
         aria-expanded={sidebarOpen}
       >
         <Menu
@@ -55,10 +60,10 @@ function DashboardHeader({
       <BrandLogo />
       <div className="header__greeting">
         <h1 className="page-heading-title">
-          {getGreeting()}, {user.name}
+          {t.dashboard[greetingKey]}, {user.name}
           <span className="wave" aria-hidden="true">👋</span>
         </h1>
-        <p className="page-heading-subtitle">Here's your business overview for today.</p>
+        <p className="page-heading-subtitle">{t.pages.subtitles.dashboard}</p>
       </div>
       <div className="header__actions">
         <div className="dropdown" ref={periodRef}>
@@ -97,8 +102,8 @@ function DashboardHeader({
             type="button"
             aria-label={
               alertCount > 0
-                ? `Stock alerts: ${alertCount} products need attention`
-                : 'Notifications: no alerts'
+                ? t.header.stockAlerts.replace('{count}', alertCount)
+                : t.header.notifications
             }
             aria-expanded={showEmptyNotifications}
             onClick={handleNotificationsClick}
@@ -108,7 +113,7 @@ function DashboardHeader({
           </button>
           {showEmptyNotifications && (
             <div className="absolute right-0 top-full z-20 mt-2 w-56 rounded-xl border border-line bg-white p-4 text-center text-sm text-muted shadow-lg">
-              You're all caught up. No stock alerts.
+              {t.header.caughtUp}
             </div>
           )}
         </div>
