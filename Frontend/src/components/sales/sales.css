@@ -134,3 +134,5 @@ html[data-theme="dark"] {
 .ai-error { background-color: #fbede8; color: #8a3b25; }
 html[data-theme="dark"] .ai-error { background-color: rgb(201 89 77 / 18%); color: #f0b4a8; }
 .sales-border-top { border-color: var(--sales-border); }
+.ai-tip { background-color: var(--sales-accent-soft); }
+.ai-tip-label { color: var(--sales-accent); }
