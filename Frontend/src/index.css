@@ -380,6 +380,7 @@ button { font: inherit; cursor: pointer; }
 .activity__text > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .activity__text strong { color: var(--text); font-size: 13px; font-weight: 600; flex: 0 0 112px; }
 .activity__time { font-size: 12.5px; color: var(--muted); white-space: nowrap; }
+.activity-list--history .activity__text > span { white-space: normal; overflow-wrap: anywhere; }
 
 /* Tones shared by icons / quick actions */
 .tone--green { background: var(--success-soft); color: var(--success); }

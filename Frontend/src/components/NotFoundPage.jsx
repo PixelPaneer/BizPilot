@@ -1,8 +1,11 @@
 import { ArrowLeft, House, PackageSearch, Sparkles } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import BrandLogo from './BrandLogo'
+import { useAppTranslations } from '../context/LanguageContext'
 
 function NotFoundPage() {
+  const t = useAppTranslations().notFound
+
   return (
     <main className="flex min-h-screen items-center justify-center overflow-hidden bg-cream px-5 py-12 text-ink">
       <div className="w-full max-w-2xl text-center">
@@ -24,20 +27,20 @@ function NotFoundPage() {
             4
           </span>
           <span className="absolute bottom-1 left-1/2 -translate-x-1/2 text-sm font-medium text-muted">
-            uh-oh!
+            {t.surprise}
           </span>
         </div>
 
         <div className = "flex flex-col items-center justify-center gap-3">
           <p className="mb-3 inline-flex items-center gap-2 rounded bg-sage-light px-10 py-4 text-sm font-semibold text-forest">
           <Sparkles size={15} aria-hidden="true" />
-          Page not found
+          {t.title}
         </p>
         <h1 className="text-3xl font-bold tracking-tight text-forest sm:text-4xl">
-          This page took a little detour
+          {t.headline}
         </h1>
         <p className="mx-auto mt-3 max-w-md text-base leading-relaxed text-muted">
-          We couldn’t find the page you were looking for. Let’s get you back to your business.
+          {t.description}
         </p>
         </div>
 
@@ -47,14 +50,14 @@ function NotFoundPage() {
             className="inline-flex items-center justify-center gap-2 rounded-xl bg-forest px-5 py-3 font-semibold text-white transition-colors hover:bg-deep"
           >
             <House size={18} aria-hidden="true" />
-            Back to dashboard
+            {t.dashboard}
           </Link>
           <Link
             to="/inventory"
             className="inline-flex items-center justify-center gap-2 rounded-xl border border-line bg-white px-5 py-3 font-semibold text-forest transition-colors hover:bg-sage-light"
           >
             <ArrowLeft size={18} aria-hidden="true" />
-            Go to inventory
+            {t.inventory}
           </Link>
         </div>
       </div>

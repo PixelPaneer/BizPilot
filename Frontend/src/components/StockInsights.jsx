@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { ArrowRight } from 'lucide-react'
 import { dashboardPeriodParams, useEndpoint } from '../utils/analyticsApi'
 import { formatCurrency } from '../utils/inventoryUtils'
+import PeriodSelect from './PeriodSelect'
 
 // What each card needs from its endpoint's answer (defined here so they stay the same function).
 const productsOf = (data) => data.products
@@ -19,6 +20,31 @@ const LIST_SIZE = 5
 
 // 3 -> "3", 2.5 -> "2.5", 0.3333 -> "0.333"
 const quantity = (value) => String(Number(value.toFixed(3)))
+
+// Same-name products can coexist in sales history after a product is archived and recreated.
+function sameNameLabels(items) {
+  const names = new Map()
+  const labels = new Map()
+
+  for (const item of items) {
+    const name = item.productName.trim().toLowerCase()
+    if (!names.has(name)) names.set(name, [])
+    names.get(name).push(item)
+  }
+
+  for (const group of names.values()) {
+    if (group.length < 2) continue
+    for (const [status, label] of [[true, 'Current product'], [false, 'Archived product'], [undefined, 'Product entry']]) {
+      const entries = group.filter((item) => item.isActive === status)
+        .sort((a, b) => (a.productId ?? '').localeCompare(b.productId ?? ''))
+      entries.forEach((item, index) => {
+        labels.set(item, entries.length === 1 ? label : `${label} ${index + 1}`)
+      })
+    }
+  }
+
+  return labels
+}
 
 // "By units" / "By revenue" switch used by the fast and slow movers cards.
 function SortSwitch({ value, onChange }) {
@@ -114,10 +140,36 @@ function ReorderCard() {
   )
 }
 
-// The products that sell most (fast) or least (slow) in the dashboard's period.
-function MoversCard({ kind, period }) {
+// Each movers card starts with the dashboard period and can be filtered on its own.
+function MoversCard({ kind, period: dashboardPeriod }) {
   const isSlow = kind === 'slow'
+  const title = isSlow ? 'Slow movers' : 'Fast movers'
   const [sort, setSort] = useState('units')
+  const [selectedPeriod, setSelectedPeriod] = useState(null)
+  const period = selectedPeriod ?? dashboardPeriod
+
+  return (
+    <section className="card insight-card">
+      <div className="card__head">
+        <div>
+          <h2>{title}</h2>
+          <p>
+            {isSlow ? 'In stock but selling least' : 'Selling most'}, {PERIOD_LABELS[period]}
+          </p>
+        </div>
+      </div>
+
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+        <SortSwitch value={sort} onChange={setSort} />
+        <PeriodSelect value={period} onChange={setSelectedPeriod} label={`${title} period`} />
+      </div>
+
+      <MoverResults key={period} isSlow={isSlow} period={period} sort={sort} />
+    </section>
+  )
+}
+
+function MoverResults({ isSlow, period, sort }) {
   const load = useEndpoint(
     isSlow ? '/analytics/slow-movers' : '/analytics/top-products',
     { ...dashboardPeriodParams(period), sort, limit: LIST_SIZE },
@@ -125,52 +177,42 @@ function MoversCard({ kind, period }) {
   )
 
   return (
-    <section className="card insight-card">
-      <div className="card__head">
-        <div>
-          <h2>{isSlow ? 'Slow movers' : 'Fast movers'}</h2>
-          <p>
-            {isSlow ? 'In stock but selling least' : 'Selling most'}, {PERIOD_LABELS[period]}
-          </p>
-        </div>
-        <SortSwitch value={sort} onChange={setSort} />
-      </div>
-
-      <CardBody
-        load={load}
-        empty={
-          isSlow
-            ? 'No slow movers yet. Products show up here after they have been in your shop for a week.'
-            : 'No sales in this period yet.'
-        }
-      >
-        {(items) =>
-          items.map((item) => (
-            <li key={item.productId ?? item.productName} className="insight">
-              <span className="insight__main">
-                <span className="insight__name">{item.productName}</span>
-                <span className="insight__sub">
-                  {item.category}
-                  {isSlow ? ` · ${quantity(item.quantity)} ${item.unit} in stock` : ''}
-                </span>
+    <CardBody
+      load={load}
+      empty={
+        isSlow
+          ? 'No slow movers yet. Products show up here after they have been in your shop for a week.'
+          : 'No sales in this period yet.'
+      }
+    >
+      {(items) => {
+        const labels = isSlow ? new Map() : sameNameLabels(items)
+        return items.map((item, index) => (
+          <li key={item.productId ?? index} className="insight">
+            <span className="insight__main">
+              <span className="insight__name">{item.productName}</span>
+              <span className="insight__sub">
+                {item.category}
+                {isSlow ? ` · ${quantity(item.quantity)} ${item.unit} in stock` : ''}
+                {labels.has(item) && ` · ${labels.get(item)}`}
               </span>
-              <span className="insight__side">
-                <span className="insight__value">
-                  {sort === 'units'
-                    ? `${quantity(item.unitsSold)} sold`
-                    : formatCurrency(item.revenue)}
-                </span>
-                <span className="insight__sub">
-                  {sort === 'units'
-                    ? formatCurrency(item.revenue)
-                    : `${quantity(item.unitsSold)} sold`}
-                </span>
+            </span>
+            <span className="insight__side">
+              <span className="insight__value">
+                {sort === 'units'
+                  ? `${quantity(item.unitsSold)} sold`
+                  : formatCurrency(item.revenue)}
               </span>
-            </li>
-          ))
-        }
-      </CardBody>
-    </section>
+              <span className="insight__sub">
+                {sort === 'units'
+                  ? formatCurrency(item.revenue)
+                  : `${quantity(item.unitsSold)} sold`}
+              </span>
+            </span>
+          </li>
+        ))
+      }}
+    </CardBody>
   )
 }
 

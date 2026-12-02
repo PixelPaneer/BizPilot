@@ -1,6 +1,8 @@
 import { useRef, useState } from 'react'
 import { SlidersHorizontal } from 'lucide-react'
+import { useAppTranslations } from '../context/LanguageContext'
 import { useClickOutside } from '../utils/useClickOutside'
+import { getLocalizedCategory } from '../utils/inventoryUtils'
 
 const selectClasses =
   'mt-1 w-full rounded-lg border border-line bg-white px-3 py-2 text-sm text-ink focus:border-forest focus:outline-none'
@@ -15,6 +17,7 @@ function FilterDropdown({
 }) {
   const [isOpen, setIsOpen] = useState(false)
   const panelRef = useRef(null)
+  const t = useAppTranslations()
   const hasActiveFilters = category !== 'all' || sortOrder !== 'none'
 
   useClickOutside(panelRef, () => setIsOpen(false))
@@ -23,7 +26,7 @@ function FilterDropdown({
     <div className="relative" ref={panelRef}>
       <button
         type="button"
-        aria-label="Open filters"
+        aria-label={t.inventory.openFilters}
         aria-expanded={isOpen}
         onClick={() => setIsOpen(!isOpen)}
         className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-line bg-cream text-forest transition-colors hover:bg-sage-light"
@@ -37,7 +40,7 @@ function FilterDropdown({
       {isOpen && (
         <div className="absolute right-0 z-20 mt-2 w-64 rounded-xl border border-line bg-white p-4 shadow-lg">
           <label htmlFor="filter-category" className="text-sm font-medium text-ink">
-            Category
+            {t.inventory.category}
           </label>
           <select
             id="filter-category"
@@ -45,16 +48,16 @@ function FilterDropdown({
             onChange={(event) => onCategoryChange(event.target.value)}
             className={selectClasses}
           >
-            <option value="all">All Categories</option>
+            <option value="all">{t.inventory.allCategories}</option>
             {categories.map((name) => (
               <option key={name} value={name}>
-                {name}
+                {getLocalizedCategory(name, t.inventory.categories)}
               </option>
             ))}
           </select>
 
           <label htmlFor="filter-sort" className="mt-4 block text-sm font-medium text-ink">
-            Sort by price
+            {t.inventory.sortByPrice}
           </label>
           <select
             id="filter-sort"
@@ -62,9 +65,9 @@ function FilterDropdown({
             onChange={(event) => onSortChange(event.target.value)}
             className={selectClasses}
           >
-            <option value="none">Default order</option>
-            <option value="low-high">Price: Low to High</option>
-            <option value="high-low">Price: High to Low</option>
+            <option value="none">{t.inventory.defaultOrder}</option>
+            <option value="low-high">{t.inventory.priceLowHigh}</option>
+            <option value="high-low">{t.inventory.priceHighLow}</option>
           </select>
 
           <button
@@ -73,7 +76,7 @@ function FilterDropdown({
             disabled={!hasActiveFilters}
             className="mt-4 w-full rounded-full border border-line py-2 text-sm font-medium text-forest transition-colors hover:bg-sage-light disabled:cursor-not-allowed disabled:opacity-50"
           >
-            Reset filters
+            {t.inventory.resetFilters}
           </button>
         </div>
       )}

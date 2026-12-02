@@ -4,6 +4,7 @@ import { BrowserRouter } from 'react-router-dom'
 import { AuthProvider } from './context/AuthContext'
 import { InventoryProvider } from './context/InventoryContext'
 import { ProfileProvider } from './context/ProfileContext'
+import { LanguageProvider } from './context/LanguageProvider'
 import { initializeTheme } from './utils/theme'
 import '@fontsource-variable/plus-jakarta-sans'
 import './index.css'
@@ -14,13 +15,15 @@ initializeTheme()
 createRoot(document.getElementById('root')).render(
   <StrictMode>
     <BrowserRouter>
-      <AuthProvider>
-        <ProfileProvider>
-          <InventoryProvider>
-            <App />
-          </InventoryProvider>
-        </ProfileProvider>
-      </AuthProvider>
+      <LanguageProvider>
+        <AuthProvider>
+          <ProfileProvider>
+            <InventoryProvider>
+              <App />
+            </InventoryProvider>
+          </ProfileProvider>
+        </AuthProvider>
+      </LanguageProvider>
     </BrowserRouter>
   </StrictMode>,
 )

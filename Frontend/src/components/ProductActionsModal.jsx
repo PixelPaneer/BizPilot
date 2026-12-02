@@ -1,9 +1,12 @@
 import { useEffect } from 'react'
 import { X, Pencil, Trash2, PackagePlus } from 'lucide-react'
 import StockStatusBadge from './StockStatusBadge'
-import { getStockStatus, formatPrice } from '../utils/inventoryUtils'
+import { useAppTranslations, useLanguage } from '../context/LanguageContext'
+import { getStockStatus, formatPrice, getLocalizedCategory, getLocalizedUnit } from '../utils/inventoryUtils'
 
 function ProductActionsModal({ product, onEdit, onAdjustStock, onDelete, onClose }) {
+  const t = useAppTranslations()
+  const { language } = useLanguage()
   useEffect(() => {
     function handleKeyDown(event) {
       if (event.key === 'Escape') onClose()
@@ -33,12 +36,12 @@ function ProductActionsModal({ product, onEdit, onAdjustStock, onDelete, onClose
               {product.name}
             </h2>
             <p className="mt-1 text-sm text-muted">
-              {product.category} · {formatPrice(product.price, product.unit)}
+              {getLocalizedCategory(product.category, t.inventory.categories)} · {formatPrice(product.price, getLocalizedUnit(product.unit, t.inventory.unitLabels))}
             </p>
           </div>
           <button
             type="button"
-            aria-label="Close"
+            aria-label={t.inventory.actions.close}
             onClick={onClose}
             className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-muted hover:bg-sage-light hover:text-forest"
           >
@@ -47,14 +50,16 @@ function ProductActionsModal({ product, onEdit, onAdjustStock, onDelete, onClose
         </div>
 
         <div className="mt-3 flex items-center gap-3 text-sm text-ink">
-          <span>{product.quantity} units</span>
+          <span>{product.quantity} {t.inventory.actions.units}</span>
           <StockStatusBadge status={getStockStatus(product)} />
         </div>
 
         {last && (
           <p className="mt-2 text-xs text-muted">
-            Last adjustment: {last.type === 'add' ? 'added' : 'removed'} {last.amount} on{' '}
-            {new Date(last.date).toLocaleDateString('en-IN')}
+            {t.inventory.actions.lastAdjustment}: {last.type === 'add'
+              ? t.inventory.actions.added
+              : t.inventory.actions.removed} {last.amount} {t.common.on}{' '}
+            {new Date(last.date).toLocaleDateString(language === 'Hindi' ? 'hi-IN' : 'en-IN')}
           </p>
         )}
 
@@ -65,7 +70,7 @@ function ProductActionsModal({ product, onEdit, onAdjustStock, onDelete, onClose
             className="flex w-full items-center gap-3 rounded-xl border border-line px-4 py-3 text-sm font-medium text-ink transition-colors hover:bg-sage-light"
           >
             <PackagePlus size={16} aria-hidden="true" className="text-forest" />
-            Adjust Stock
+            {t.inventory.actions.adjustStock}
           </button>
           <button
             type="button"
@@ -73,7 +78,7 @@ function ProductActionsModal({ product, onEdit, onAdjustStock, onDelete, onClose
             className="flex w-full items-center gap-3 rounded-xl border border-line px-4 py-3 text-sm font-medium text-ink transition-colors hover:bg-sage-light"
           >
             <Pencil size={16} aria-hidden="true" className="text-forest" />
-            Edit Product
+            {t.inventory.actions.editProduct}
           </button>
           <button
             type="button"
@@ -81,7 +86,7 @@ function ProductActionsModal({ product, onEdit, onAdjustStock, onDelete, onClose
             className="flex w-full items-center gap-3 rounded-xl border border-line px-4 py-3 text-sm font-medium text-danger-text transition-colors hover:bg-danger-bg"
           >
             <Trash2 size={16} aria-hidden="true" />
-            Delete Product
+            {t.inventory.actions.deleteProduct}
           </button>
         </div>
       </div>

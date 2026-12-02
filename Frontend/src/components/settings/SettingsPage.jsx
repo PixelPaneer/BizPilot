@@ -20,7 +20,7 @@ import "./SettingsPage.css";
 
 function SettingsPage({
   language,
-  onLanguageChange,
+  onPreferencesChange,
   t = {}
 }) {
   const [activeSection, setActiveSection] = useState("Business Profile");
@@ -107,7 +107,7 @@ function SettingsPage({
             ) : activeSection === "Language & Preferences" ? (
               <LanguagePreferences
                 language={language}
-                onLanguageChange={onLanguageChange}
+                onPreferencesChange={onPreferencesChange}
               />
 
             ) : activeSection === "Notifications & Reports" ? (

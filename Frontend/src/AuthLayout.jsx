@@ -1,15 +1,18 @@
 import Logo from "./Logo.jsx";
 import hero from "./assets/hero.jpg";
+import { Receipt } from "lucide-react";
 import { Box, Chart, Chat } from "./icons.jsx";
-
-const features = [
-  { icon: Box, title: "Manage inventory", text: "Track stock and get low-stock alerts." },
-  { icon: Chart, title: "Business insights", text: "Understand your sales and top products." },
-  { icon: Chat, title: "Customer enquiries", text: "Answer product and price questions on WhatsApp." },
-];
+import { useAppTranslations } from "./context/LanguageContext";
 
 /* Shared shell for the sign-in and sign-up pages: brand panel on the left, form card on the right. */
 export default function AuthLayout({ children }) {
+  const t = useAppTranslations();
+  const icons = [Box, Receipt, Chart, Chat];
+  const features = t.auth.signInFeatures.map((feature, index) => ({
+    ...feature,
+    icon: icons[index],
+  }));
+
   return (
     <main className="grid min-h-full min-[860px]:grid-cols-[1.15fr_1fr]">
       {/* ---------- Left: brand panel ---------- */}
@@ -20,10 +23,10 @@ export default function AuthLayout({ children }) {
         <Logo className="h-16 w-40" />
 
         <h1 className="mb-3 mt-14 max-w-[12ch] text-[clamp(34px,4vw,48px)] font-bold leading-[1.08] tracking-tight text-brand-900">
-          Run your business smarter, every day
+          {t.brand.pitchTitle}
         </h1>
         <p className="mb-9 max-w-[42ch] text-[17px] leading-normal text-muted">
-          Manage products, inventory and billing, and get insights with the help of AI.
+          {t.brand.pitchText}
         </p>
 
         <ul className="mb-8 grid max-w-[340px] gap-[22px]">
@@ -43,15 +46,15 @@ export default function AuthLayout({ children }) {
         {/* illustration: tucked against the panel's right edge, partly clipped like a blob */}
         <img
           src={hero}
-          alt="Shop owner managing stock and sales on a laptop"
+          alt={t.brand.heroAlt}
           className="absolute bottom-[5%] right-[-8.6vw] hidden aspect-[3/4] w-[clamp(300px,31vw,450px)] rounded-bl-[10%] rounded-tl-[42%] object-cover shadow-[0_24px_70px_rgba(31,74,58,0.18)] min-[1280px]:block"
         />
 
         <figure className="relative z-10 mt-auto max-w-[480px] rounded-[14px] border border-line bg-white/70 px-[22px] py-[18px]">
           <blockquote className="text-[15px] leading-normal text-brand-900">
-            BizPilot helps me manage my shop easily and saves a lot of time.
+            {t.brand.quote}
           </blockquote>
-          <figcaption className="mt-1.5 text-[13px] text-muted">Small business owner, Bhopal</figcaption>
+          <figcaption className="mt-1.5 text-[13px] text-muted">{t.brand.ownerCaption}</figcaption>
         </figure>
       </section>
 

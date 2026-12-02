@@ -1,8 +1,9 @@
 import { useState } from "react";
 import Field from "./Field.jsx";
+import { useAppTranslations } from "./context/LanguageContext";
 import { useAuth } from "./context/contextValues";
 import { sendWhatsAppOtp, verifyWhatsAppOtp } from "./utils/authApi.js";
-import { isValidPassword, PASSWORD_POLICY_MESSAGE } from "./utils/passwordValidation.js";
+import { isValidPassword } from "./utils/passwordValidation.js";
 import { User, Mail, Lock, Eye, EyeOff, Chat as WhatsApp, Arrow, Box } from "./icons.jsx";
 
 const isValidMobileNumber = (number) => /^[6-9]\d{9}$/.test(number);
@@ -47,6 +48,8 @@ const selectWrap =
 
 export default function SignUp({ onSignIn, onAccountCreated }) {
   const { signUp } = useAuth();
+  const appT = useAppTranslations();
+  const t = appT.auth;
   const [step, setStep] = useState(1);
   const [form, setForm] = useState({
     firstName: "", lastName: "", email: "", whatsapp: "", password: "",
@@ -89,7 +92,7 @@ export default function SignUp({ onSignIn, onAccountCreated }) {
 
   const handleSendOtp = async () => {
     if (!isValidMobileNumber(form.whatsapp)) {
-      setErrors((current) => ({ ...current, whatsapp: "Enter a valid 10-digit mobile number." }));
+      setErrors((current) => ({ ...current, whatsapp: t.validMobile }));
       setVerificationNotice("");
       return;
     }
@@ -100,7 +103,7 @@ export default function SignUp({ onSignIn, onAccountCreated }) {
       await sendWhatsAppOtp(fullWhatsappNumber);
       setOtp("");
       setOtpDialogOpen(true);
-      setVerificationNotice(`OTP sent to WhatsApp number ${fullWhatsappNumber}.`);
+      setVerificationNotice(t.otpSent.replace("{number}", fullWhatsappNumber));
     } catch (error) {
       setVerificationNotice(error.message);
       setOtpDialogOpen(false);
@@ -111,7 +114,7 @@ export default function SignUp({ onSignIn, onAccountCreated }) {
 
   const handleVerifyOtp = async () => {
     if (!/^\d{6}$/.test(otp)) {
-      setVerificationNotice("Enter the 6-digit OTP received on WhatsApp.");
+      setVerificationNotice(t.enterOtpWhatsApp);
       return;
     }
 
@@ -121,7 +124,7 @@ export default function SignUp({ onSignIn, onAccountCreated }) {
       await verifyWhatsAppOtp(fullWhatsappNumber, otp);
       setVerifiedNumber(fullWhatsappNumber);
       setOtpDialogOpen(false);
-      setVerificationNotice("WhatsApp number verified successfully.");
+      setVerificationNotice(t.whatsappVerified);
       setErrors((current) => {
         const next = { ...current };
         delete next.whatsapp;
@@ -136,50 +139,45 @@ export default function SignUp({ onSignIn, onAccountCreated }) {
 
   const validateAccount = () => {
     const e = {};
-    if (!form.firstName.trim()) e.firstName = "Enter your first name.";
-    else if (form.firstName.trim().length < 2) e.firstName = "First name must be at least 2 characters long.";
-    else if (!isValidName(form.firstName)) e.firstName = "First name can contain letters and spaces only.";
-    if (!form.lastName.trim()) e.lastName = "Enter your last name.";
-    else if (!isValidName(form.lastName)) e.lastName = "Last name can contain letters and spaces only.";
-    if (!form.email.trim()) e.email = "Enter your email address.";
-    else if (!/^\S+@\S+\.\S+$/.test(form.email)) e.email = "Enter a valid email address.";
-    if (!form.whatsapp) e.whatsapp = "Enter your WhatsApp number.";
-    else if (!isValidMobileNumber(form.whatsapp)) e.whatsapp = "Enter a valid 10-digit mobile number.";
-    else if (!isWhatsappVerified) e.whatsapp = "Verify your WhatsApp number before continuing.";
-    if (!form.password) e.password = "Create a password.";
-    else if (!isValidPassword(form.password)) e.password = PASSWORD_POLICY_MESSAGE;
+    if (!form.firstName.trim()) e.firstName = t.enterFirstName;
+    else if (form.firstName.trim().length < 2) e.firstName = t.firstNameMin;
+    else if (!isValidName(form.firstName)) e.firstName = t.firstNameLetters;
+    if (!form.lastName.trim()) e.lastName = t.enterLastName;
+    else if (!isValidName(form.lastName)) e.lastName = t.lastNameLetters;
+    if (!form.email.trim()) e.email = t.enterEmailRequired;
+    else if (!/^\S+@\S+\.\S+$/.test(form.email)) e.email = t.validEmail;
+    if (!form.whatsapp) e.whatsapp = t.enterWhatsapp;
+    else if (!isValidMobileNumber(form.whatsapp)) e.whatsapp = t.validMobile;
+    else if (!isWhatsappVerified) e.whatsapp = t.verifyWhatsappFirst;
+    if (!form.password) e.password = t.createPassword;
+    else if (!isValidPassword(form.password)) e.password = t.passwordPolicy;
     return e;
   };
 
   const validateBusiness = () => {
     const e = {};
-    if (!form.businessName.trim()) e.businessName = "Enter a valid Business name";
-    else if (!isValidBusinessName(form.businessName)) {
-      e.businessName = "Enter a valid Business name";
-    }
-    if (!form.businessType) e.businessType = "Choose a business type.";
-    if (!form.address.trim()) e.address = "Enter a valid Address";
-    else if (!/[^\d\s]/u.test(form.address)) {
-      e.address = "Enter a valid Address";
-    }
+    if (!form.businessName.trim()) e.businessName = t.businessRequired;
+    else if (!isValidBusinessName(form.businessName)) e.businessName = t.businessRequired;
+    if (!form.businessType) e.businessType = t.chooseBusinessType;
+    if (!form.address.trim() || !/[^\d\s]/u.test(form.address)) e.address = t.enterBusinessAddress;
     return e;
   };
 
   const validateFaqs = () => {
     const e = {};
-    if (!form.paymentMethod) e.paymentMethod = "Choose an accepted payment method.";
-    if (form.workingDays.length === 0) e.workingDays = "Choose at least one working day.";
-    if (!form.openingTime) e.openingTime = "Enter your opening time.";
-    if (!form.closingTime) e.closingTime = "Enter your closing time.";
+    if (!form.paymentMethod) e.paymentMethod = t.choosePayment;
+    if (form.workingDays.length === 0) e.workingDays = t.chooseWorkingDay;
+    if (!form.openingTime) e.openingTime = t.enterOpeningTime;
+    if (!form.closingTime) e.closingTime = t.enterClosingTime;
     else if (form.openingTime && form.closingTime <= form.openingTime) {
-      e.closingTime = "Closing time must be after opening time.";
+      e.closingTime = t.closingAfterOpening;
     }
-    if (!form.delivery) e.delivery = "Choose a delivery service option.";
-    else if (form.delivery === "Other" && !form.deliveryDetails.trim()) e.delivery = "Please specify your delivery option.";
-    if (!form.refundReturn) e.refundReturn = "Choose a refund and return option.";
-    else if (form.refundReturn === "Other" && !form.refundReturnDetails.trim()) e.refundReturn = "Please specify your refund and return option.";
-    if (!form.discount) e.discount = "Choose a discount option.";
-    else if (form.discount === "Other" && !form.discountDetails.trim()) e.discount = "Please specify your discount option.";
+    if (!form.delivery) e.delivery = t.chooseDelivery;
+    else if (form.delivery === "Other" && !form.deliveryDetails.trim()) e.delivery = t.specifyDelivery;
+    if (!form.refundReturn) e.refundReturn = t.chooseRefund;
+    else if (form.refundReturn === "Other" && !form.refundReturnDetails.trim()) e.refundReturn = t.specifyRefund;
+    if (!form.discount) e.discount = t.chooseDiscount;
+    else if (form.discount === "Other" && !form.discountDetails.trim()) e.discount = t.specifyDiscount;
     return e;
   };
 
@@ -285,40 +283,36 @@ export default function SignUp({ onSignIn, onAccountCreated }) {
 
   return (
     <>
-      <h2 className="text-center text-2xl font-bold tracking-tight text-brand-900">Create your account</h2>
+      <h2 className="text-center text-2xl font-bold tracking-tight text-brand-900">{t.createAccount}</h2>
       <p className="mb-1 mt-1 text-center text-sm text-muted">
-        {step === 1
-          ? "Start managing your shop with BizPilot"
-          : step === 2
-            ? "Tell us about your shop"
-            : "Answer a few general questions for customers"}
+        {t.signUpSteps[step - 1]}
       </p>
       <p className="mb-3 text-center text-xs font-semibold uppercase tracking-wide text-brand-700" aria-live="polite">
-        Step {step} of 3
+        {t.step.replace("{current}", step)}
       </p>
 
       {step === 1 ? (
         <form onSubmit={handleNext} noValidate>
           <div className="mb-2 grid gap-2 sm:grid-cols-2">
             <Field
-              id="firstName" label="First name" icon={User} autoComplete="given-name"
-              placeholder="First name" value={form.firstName} onChange={set("firstName")} error={errors.firstName}
+              id="firstName" label={t.firstName} icon={User} autoComplete="given-name"
+              placeholder={t.firstName} value={form.firstName} onChange={set("firstName")} error={errors.firstName}
             />
             <Field
-              id="lastName" label="Last name" icon={User} autoComplete="family-name"
-              placeholder="Last name" value={form.lastName} onChange={set("lastName")} error={errors.lastName}
+              id="lastName" label={t.lastName} icon={User} autoComplete="family-name"
+              placeholder={t.lastName} value={form.lastName} onChange={set("lastName")} error={errors.lastName}
             />
           </div>
 
           <Field
-            className="mb-2" id="email" label="Email" icon={Mail} type="email" autoComplete="email"
-            placeholder="Enter your email address" value={form.email} onChange={set("email")} error={errors.email}
+            className="mb-2" id="email" label={t.email} icon={Mail} type="email" autoComplete="email"
+            placeholder={t.enterEmail} value={form.email} onChange={set("email")} error={errors.email}
           />
 
           <Field
-            className="mb-2" id="whatsapp" label="WhatsApp number" icon={WhatsApp} prefix="+91"
+            className="mb-2" id="whatsapp" label={t.whatsapp} icon={WhatsApp} prefix="+91"
             type="tel" inputMode="numeric" autoComplete="tel-national" required
-            placeholder="Enter your WhatsApp number" value={form.whatsapp} onChange={set("whatsapp")} error={errors.whatsapp}
+            placeholder={t.enterWhatsapp} value={form.whatsapp} onChange={set("whatsapp")} error={errors.whatsapp}
             trailing={
               <button
                 type="button"
@@ -326,7 +320,7 @@ export default function SignUp({ onSignIn, onAccountCreated }) {
                 onClick={handleSendOtp}
                 className="whitespace-nowrap rounded-lg px-2 py-1 text-sm font-semibold text-brand-700 hover:bg-mint-50 disabled:cursor-not-allowed disabled:opacity-40"
               >
-                {isWhatsappVerified ? "Verified" : sendingOtp ? "Sending…" : "Verify"}
+                {isWhatsappVerified ? t.verified : sendingOtp ? t.sending : t.verify}
               </button>
             }
           />
@@ -334,18 +328,18 @@ export default function SignUp({ onSignIn, onAccountCreated }) {
           {otpDialogOpen && (
             <div
               role="dialog"
-              aria-label="WhatsApp OTP verification"
+              aria-label={t.otpDialog}
               className="mb-3 rounded-xl border border-line bg-[var(--auth-input)] p-3 shadow-sm"
             >
               <div className="mb-2 flex items-start justify-between gap-2">
                 <div>
-                  <p className="text-sm font-semibold text-brand-900">Verify your WhatsApp number</p>
-                  <p className="mt-0.5 text-xs text-muted">Enter the 6-digit code sent to {fullWhatsappNumber}.</p>
+                  <p className="text-sm font-semibold text-brand-900">{t.verifyWhatsapp}</p>
+                  <p className="mt-0.5 text-xs text-muted">{t.codeSentTo.replace("{number}", fullWhatsappNumber)}</p>
                 </div>
                 <button
                   type="button"
                   onClick={() => setOtpDialogOpen(false)}
-                  aria-label="Close OTP dialog"
+                  aria-label={t.closeOtp}
                   className="rounded-md px-2 text-lg leading-none text-muted hover:bg-mint-50"
                 >
                   ×
@@ -358,8 +352,8 @@ export default function SignUp({ onSignIn, onAccountCreated }) {
                   inputMode="numeric"
                   autoComplete="one-time-code"
                   maxLength={6}
-                  placeholder="Enter OTP"
-                  aria-label="6-digit WhatsApp OTP"
+                  placeholder={t.enterOtp}
+                  aria-label={t.sixDigitOtp}
                   className="h-10 min-w-0 flex-1 rounded-lg border border-line bg-[var(--card)] px-3 text-sm text-ink outline-none focus:border-brand-500 focus:ring-2 focus:ring-mint-100"
                 />
                 <button
@@ -368,7 +362,7 @@ export default function SignUp({ onSignIn, onAccountCreated }) {
                   disabled={verifyingOtp || otp.length !== 6}
                   className="rounded-lg bg-brand-700 px-4 text-sm font-semibold text-white hover:bg-brand-900 disabled:cursor-not-allowed disabled:opacity-60"
                 >
-                  {verifyingOtp ? "Checking…" : "Confirm"}
+                  {verifyingOtp ? t.checking : t.confirm}
                 </button>
               </div>
               <button
@@ -377,7 +371,7 @@ export default function SignUp({ onSignIn, onAccountCreated }) {
                 disabled={sendingOtp}
                 className="mt-2 text-xs font-semibold text-brand-700 hover:underline disabled:opacity-50"
               >
-                {sendingOtp ? "Sending…" : "Resend OTP"}
+                {sendingOtp ? t.sending : t.resendOtp}
               </button>
             </div>
           )}
@@ -389,45 +383,45 @@ export default function SignUp({ onSignIn, onAccountCreated }) {
           )}
 
           <Field
-            className="mb-1" id="password" label="Password" icon={Lock}
+            className="mb-3" id="password" label={t.password} icon={Lock}
             type={show ? "text" : "password"} autoComplete="new-password"
-            placeholder="Create a password" value={form.password} onChange={set("password")}
+            placeholder={t.passwordMinPlaceholder} value={form.password} onChange={set("password")}
             error={errors.password}
             trailing={
               <button
                 type="button" onClick={() => setShow((s) => !s)}
-                aria-label={show ? "Hide password" : "Show password"}
+                aria-label={show ? t.hidePassword : t.showPassword}
                 className="grid cursor-pointer place-items-center rounded-lg p-1 text-muted hover:text-brand-700"
               >
                 {show ? <EyeOff /> : <Eye />}
               </button>
             }
           />
-          <p className="mb-3 text-xs text-muted">{PASSWORD_POLICY_MESSAGE}</p>
+          <p className="-mt-2 mb-3 text-xs text-muted">{t.passwordPolicy}</p>
 
           <button type="submit" className={buttonClasses}>
-            Next <Arrow />
+            {t.next} <Arrow />
           </button>
         </form>
       ) : step === 2 ? (
         <form onSubmit={handleBusinessNext} noValidate>
           <Field
-            className="mb-2" id="businessName" label="Shop or business name" icon={Box}
-            autoComplete="organization" placeholder="e.g. Sharma General Store"
+            className="mb-2" id="businessName" label={t.shopName} icon={Box}
+            autoComplete="organization" placeholder={t.shopNamePlaceholder}
             value={form.businessName} onChange={set("businessName")} error={errors.businessName}
           />
 
           <div className="mb-2">
-            <label htmlFor="businessType" className="mb-1 block text-sm font-semibold text-ink">Business type</label>
+            <label htmlFor="businessType" className="mb-1 block text-sm font-semibold text-ink">{t.businessType}</label>
             <div className={`${selectWrap} ${errors.businessType ? "border-danger-700" : "border-line"}`}>
               <select
                 id="businessType" value={form.businessType} onChange={set("businessType")}
                 aria-invalid={!!errors.businessType}
                 className="min-w-0 flex-1 bg-transparent text-[15px] text-ink outline-none"
               >
-                <option value="">Select business type</option>
+                <option value="">{t.selectBusinessType}</option>
                 {BUSINESS_TYPES.map((type) => (
-                  <option key={type} value={type}>{type}</option>
+                  <option key={type} value={type}>{t.businessTypes[type]}</option>
                 ))}
               </select>
             </div>
@@ -437,8 +431,8 @@ export default function SignUp({ onSignIn, onAccountCreated }) {
           </div>
 
           <Field
-            className="mb-3" id="address" label="Business address"
-            autoComplete="street-address" placeholder="Shop number, street, city"
+            className="mb-3" id="address" label={t.businessAddress}
+            autoComplete="street-address" placeholder={t.addressPlaceholder}
             value={form.address} onChange={set("address")} error={errors.address}
           />
 
@@ -453,28 +447,28 @@ export default function SignUp({ onSignIn, onAccountCreated }) {
               type="button" disabled={loading} onClick={() => setStep(1)}
               className="h-11 cursor-pointer rounded-xl border border-line px-5 text-base font-semibold text-brand-700 transition hover:bg-mint-50 disabled:opacity-60"
             >
-              Back
+              {t.back}
             </button>
             <button type="submit" className={buttonClasses}>
-              Next <Arrow />
+              {t.next} <Arrow />
             </button>
           </div>
         </form>
       ) : (
         <form onSubmit={handleSubmit} noValidate>
           <div className="mb-2">
-            <label htmlFor="paymentMethod" className="mb-1 block text-sm font-semibold text-ink">Accepted payment method</label>
+            <label htmlFor="paymentMethod" className="mb-1 block text-sm font-semibold text-ink">{t.acceptedPayment}</label>
             <div className={`${selectWrap} ${errors.paymentMethod ? "border-danger-700" : "border-line"}`}>
               <select id="paymentMethod" value={form.paymentMethod} onChange={setFaq("paymentMethod")} className="min-w-0 flex-1 bg-transparent text-[15px] text-ink outline-none">
-                <option value="">Select payment method</option>
-                {PAYMENT_METHODS.map((method) => <option key={method} value={method}>{method}</option>)}
+                <option value="">{t.selectPayment}</option>
+                {PAYMENT_METHODS.map((method) => <option key={method} value={method}>{t.paymentMethods[method]}</option>)}
               </select>
             </div>
             {errors.paymentMethod && <p role="alert" className="mt-1.5 text-[13px] text-danger-700">{errors.paymentMethod}</p>}
           </div>
 
           <fieldset className="mb-2">
-            <legend className="mb-1 block text-sm font-semibold text-ink">Working days</legend>
+            <legend className="mb-1 block text-sm font-semibold text-ink">{t.workingDays}</legend>
             <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-4">
               {WEEKDAYS.map((day) => (
                 <label key={day} className="flex h-9 items-center gap-2 rounded-lg border border-line px-2 text-sm text-ink">
@@ -484,7 +478,7 @@ export default function SignUp({ onSignIn, onAccountCreated }) {
                     onChange={() => toggleWorkingDay(day)}
                     className="accent-brand-700"
                   />
-                  {day.slice(0, 3)}
+                  {t.weekdays[day].slice(0, 3)}
                 </label>
               ))}
             </div>
@@ -493,33 +487,33 @@ export default function SignUp({ onSignIn, onAccountCreated }) {
 
           <div className="mb-2 grid grid-cols-2 gap-2">
             <Field
-              id="openingTime" label="Opening time"
+              id="openingTime" label={t.openingTime}
               type="time" value={form.openingTime} onChange={set("openingTime")} error={errors.openingTime}
             />
             <Field
-              id="closingTime" label="Closing time"
+              id="closingTime" label={t.closingTime}
               type="time" value={form.closingTime} onChange={set("closingTime")} error={errors.closingTime}
             />
           </div>
 
           {[
-            { key: "delivery", detailsKey: "deliveryDetails", label: "Delivery service available" },
-            { key: "refundReturn", detailsKey: "refundReturnDetails", label: "Refund and return accepted" },
-            { key: "discount", detailsKey: "discountDetails", label: "Discount available" },
+            { key: "delivery", detailsKey: "deliveryDetails", label: t.deliveryAvailable },
+            { key: "refundReturn", detailsKey: "refundReturnDetails", label: t.refundAccepted },
+            { key: "discount", detailsKey: "discountDetails", label: t.discountAvailable },
           ].map(({ key, detailsKey, label }) => (
             <div className="mb-2" key={key}>
               <label htmlFor={key} className="mb-1 block text-sm font-semibold text-ink">{label}</label>
               <div className={`${selectWrap} ${errors[key] ? "border-danger-700" : "border-line"}`}>
                 <select id={key} value={form[key]} onChange={setFaq(key)} className="min-w-0 flex-1 bg-transparent text-[15px] text-ink outline-none">
-                  <option value="">Select an option</option>
-                  {POLICY_OPTIONS.map((option) => <option key={option} value={option}>{option}</option>)}
+                  <option value="">{appT.common.selectOption}</option>
+                  {POLICY_OPTIONS.map((option) => <option key={option} value={option}>{t.policyOptions[option]}</option>)}
                 </select>
               </div>
               {errors[key] && <p role="alert" className="mt-1.5 text-[13px] text-danger-700">{errors[key]}</p>}
               {form[key] === "Other" && (
                 <Field
-                  className="mt-2" id={detailsKey} label="Please specify"
-                  placeholder="Enter details" value={form[detailsKey]} onChange={set(detailsKey)}
+                  className="mt-2" id={detailsKey} label={t.pleaseSpecify}
+                  placeholder={t.detailsPlaceholder} value={form[detailsKey]} onChange={set(detailsKey)}
                 />
               )}
             </div>
@@ -536,22 +530,22 @@ export default function SignUp({ onSignIn, onAccountCreated }) {
               type="button" disabled={loading} onClick={() => setStep(2)}
               className="h-11 cursor-pointer rounded-xl border border-line px-5 text-base font-semibold text-brand-700 transition hover:bg-mint-50 disabled:opacity-60"
             >
-              Back
+              {t.back}
             </button>
             <button type="submit" disabled={loading} className={buttonClasses}>
-              {loading ? "Creating account…" : (<>Create account <Arrow /></>)}
+              {loading ? t.creatingAccount : (<>{t.createAccountButton} <Arrow /></>)}
             </button>
           </div>
         </form>
       )}
 
       <div className="my-3 flex items-center gap-3.5 text-sm text-muted before:h-px before:flex-1 before:bg-line after:h-px after:flex-1 after:bg-line">
-        or
+        {t.or}
       </div>
 
       <p className="text-center text-muted">
-        Already have an account?{" "}
-        <button type="button" onClick={onSignIn} className="font-semibold text-brand-700 hover:underline">Sign in</button>
+        {t.alreadyAccount}{" "}
+        <button type="button" onClick={onSignIn} className="font-semibold text-brand-700 hover:underline">{t.signIn}</button>
       </p>
     </>
   );

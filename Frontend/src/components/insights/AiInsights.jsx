@@ -17,12 +17,17 @@ const SUGGESTIONS = [
 function InsightList({ insights }) {
   if (!insights?.length) return null
   return (
-    <ul className="mt-4 grid gap-3 md:grid-cols-2">
+      <ul className="mt-8 grid gap-5 md:grid-cols-2 xl:grid-cols-3">
       {insights.map((item, index) => (
-        <li key={index} className="rounded-2xl border border-[#EAE4D8] bg-[#FBFAF6] p-4">
-          <h3 className="text-sm font-semibold text-[#1F2D27]">{item.title}</h3>
-          <p className="mt-1 text-sm text-[#5E655F]">{item.observation}</p>
-          <p className="mt-2 text-sm font-medium text-[#244F3D]">{item.recommendation}</p>
+        <li key={index} className="ai-tile flex flex-col gap-4 rounded-2xl p-6">
+          <h3 className="sales-heading text-base font-semibold">{item.title}</h3>
+          <p className="sales-text text-sm leading-relaxed">{item.observation}</p>
+          <div className="ai-tip mt-auto rounded-xl px-4 py-3">
+            <p className="ai-tip-label text-[11px] font-semibold uppercase tracking-wide">
+              Suggestion
+            </p>
+            <p className="sales-heading mt-1 text-sm leading-relaxed">{item.recommendation}</p>
+          </div>
         </li>
       ))}
     </ul>
@@ -32,12 +37,10 @@ function InsightList({ insights }) {
 function Answer({ result }) {
   return (
     <div>
-      <p className="text-[15px] leading-relaxed text-[#1F2D27]">{result.summary}</p>
+      <p className="sales-heading text-[15px] leading-relaxed">{result.summary}</p>
       <InsightList insights={result.insights} />
       {result.used_fallback && (
-        <p className="mt-3 text-xs text-[#7A8079]">
-          Basic summary shown because the AI assistant was unavailable.
-        </p>
+              <p className="sales-heading max-w-3xl text-base leading-8">{result.summary}</p>
       )}
     </div>
   )
@@ -45,7 +48,7 @@ function Answer({ result }) {
 
 function ErrorNote({ message, onRetry }) {
   return (
-    <div className="flex flex-wrap items-center gap-3 rounded-2xl bg-[#FBEDE8] p-4 text-sm text-[#8A3B25]">
+    <div className="ai-error flex flex-wrap items-center gap-3 rounded-2xl p-4 text-sm">
       <CircleAlert className="h-4 w-4 shrink-0" />
       <span className="min-w-0 flex-1">{message}</span>
       {onRetry && (
@@ -60,11 +63,11 @@ function ErrorNote({ message, onRetry }) {
 function Skeleton() {
   return (
     <div className="animate-pulse space-y-3" aria-busy="true">
-      <div className="h-4 w-3/4 rounded bg-[#EAE4D8]" />
-      <div className="h-4 w-1/2 rounded bg-[#EAE4D8]" />
+      <div className="ai-skeleton h-4 w-3/4 rounded" />
+      <div className="ai-skeleton h-4 w-1/2 rounded" />
       <div className="grid gap-3 md:grid-cols-2">
-        <div className="h-24 rounded-2xl bg-[#F1ECE0]" />
-        <div className="h-24 rounded-2xl bg-[#F1ECE0]" />
+        <div className="ai-skeleton h-24 rounded-2xl" />
+        <div className="ai-skeleton h-24 rounded-2xl" />
       </div>
     </div>
   )
@@ -141,7 +144,7 @@ export default function AiInsights({ period }) {
               type="button"
               onClick={() => loadDashboard(true)}
               disabled={dashboard.status === 'loading'}
-              className="inline-flex items-center gap-2 rounded-xl border border-[#EAE4D8] px-3 py-2 text-sm font-medium text-[#244F3D] hover:bg-[#F4F1E8] disabled:opacity-50"
+              className="ai-outline-btn inline-flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-medium disabled:opacity-50"
             >
               <RefreshCw
                 className={`h-4 w-4 ${dashboard.status === 'loading' ? 'animate-spin' : ''}`}
@@ -153,7 +156,7 @@ export default function AiInsights({ period }) {
       />
 
       {!supported ? (
-        <p className="text-sm text-[#7A8079]">
+        <p className="sales-muted text-sm">
           AI insights are available for the preset ranges (7, 30, 90 days or this month). Pick one
           above to see them.
         </p>
@@ -165,27 +168,27 @@ export default function AiInsights({ period }) {
           )}
           {dashboard.status === 'done' && <Answer result={dashboard.data} />}
 
-          <div className="mt-6 border-t border-[#EAE4D8] pt-5">
-            <h3 className="text-sm font-semibold text-[#1F2D27]">Ask about your business</h3>
-            <form onSubmit={onSubmit} className="mt-3 flex gap-2">
+          <div className="sales-border-top mt-10 border-t pt-8">
+            <h3 className="sales-heading text-sm font-semibold">Ask about your business</h3>
+            <form onSubmit={onSubmit} className="mt-4 flex gap-3">
               <input
                 value={question}
                 onChange={(e) => setQuestion(e.target.value)}
                 maxLength={MAX_QUESTION}
                 placeholder="e.g. Which category should I stock more of?"
-                className="min-w-0 flex-1 rounded-xl border border-[#EAE4D8] bg-white px-4 py-2.5 text-sm text-[#1F2D27] outline-none focus:border-[#244F3D]"
+                className="ai-input min-w-0 flex-1 rounded-xl px-4 py-3 text-sm"
               />
               <button
                 type="submit"
                 disabled={busy || !question.trim()}
-                className="inline-flex items-center gap-2 rounded-xl bg-[#244F3D] px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50"
+                className="ai-primary-btn inline-flex items-center gap-2 rounded-xl px-5 py-3 text-sm font-semibold disabled:opacity-50"
               >
                 <Send className="h-4 w-4" />
                 Ask
               </button>
             </form>
 
-            <div className="mt-3 flex flex-wrap gap-2">
+            <div className="mt-4 flex flex-wrap gap-3">
               {SUGGESTIONS.map((text) => (
                 <button
                   key={text}
@@ -195,7 +198,7 @@ export default function AiInsights({ period }) {
                     setQuestion(text)
                     ask(text)
                   }}
-                  className="rounded-full bg-[#E8EFE6] px-3 py-1.5 text-xs font-medium text-[#244F3D] hover:bg-[#DCE7D8] disabled:opacity-50"
+                  className="ai-chip rounded-full px-4 py-2 text-xs font-medium disabled:opacity-50"
                 >
                   {text}
                 </button>
@@ -203,8 +206,8 @@ export default function AiInsights({ period }) {
             </div>
 
             {qa.status !== 'idle' && (
-              <div className="mt-4 rounded-2xl border border-[#EAE4D8] p-4">
-                <p className="mb-2 text-xs font-medium text-[#7A8079]">You asked: {qa.asked}</p>
+              <div className="ai-tile mt-6 rounded-2xl p-6">
+                <p className="sales-muted mb-4 text-xs font-medium">You asked: {qa.asked}</p>
                 {qa.status === 'loading' && <Skeleton />}
                 {qa.status === 'error' && (
                   <ErrorNote message={qa.error} onRetry={() => ask(qa.asked)} />

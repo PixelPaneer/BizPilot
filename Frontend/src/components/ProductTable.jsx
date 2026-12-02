@@ -1,10 +1,13 @@
 import { TriangleAlert } from 'lucide-react'
 import StockStatusBadge from './StockStatusBadge'
+import { useAppTranslations } from '../context/LanguageContext'
 import {
   getStockStatus,
   getStockPercent,
   formatPrice,
   getCategoryEmoji,
+  getLocalizedCategory,
+  getLocalizedUnit,
 } from '../utils/inventoryUtils'
 
 const barColors = {
@@ -14,6 +17,8 @@ const barColors = {
 }
 
 function ProductTable({ products, emptyMessage, onSelectProduct }) {
+  const t = useAppTranslations()
+
   if (products.length === 0) {
     return (
       <div className="rounded-xl border border-dashed border-line py-12 text-center text-sm text-muted">
@@ -27,11 +32,11 @@ function ProductTable({ products, emptyMessage, onSelectProduct }) {
       <table className="w-full min-w-[640px] text-left text-sm">
         <thead>
           <tr className="border-b border-line text-muted">
-            <th className="px-3 py-3 font-medium">Product Name</th>
-            <th className="px-3 py-3 font-medium">Category</th>
-            <th className="px-3 py-3 font-medium">Stock Level</th>
-            <th className="px-3 py-3 font-medium">Amount</th>
-            <th className="px-3 py-3 font-medium">Status</th>
+            <th className="px-3 py-3 font-medium">{t.inventory.productName}</th>
+            <th className="px-3 py-3 font-medium">{t.inventory.category}</th>
+            <th className="px-3 py-3 font-medium">{t.inventory.stockLevel}</th>
+            <th className="px-3 py-3 font-medium">{t.inventory.amount}</th>
+            <th className="px-3 py-3 font-medium">{t.inventory.statusLabel}</th>
           </tr>
         </thead>
 
@@ -49,8 +54,8 @@ function ProductTable({ products, emptyMessage, onSelectProduct }) {
                   <button
                     type="button"
                     onClick={() => onSelectProduct(product)}
-                    aria-label={`Open actions for ${product.name}`}
-                    title="Click to adjust stock, edit or delete"
+                    aria-label={t.inventory.openActions.replace('{name}', product.name)}
+                    title={t.inventory.actionHint}
                     className="flex items-center gap-3 rounded-lg text-left transition-colors hover:text-forest"
                   >
                     <span
@@ -65,20 +70,22 @@ function ProductTable({ products, emptyMessage, onSelectProduct }) {
                     {isLow && (
                       <TriangleAlert
                         size={15}
-                        aria-label="Low stock warning"
+                        aria-label={t.inventory.lowStockWarning}
                         className="text-warn-text"
                       />
                     )}
                   </button>
                 </td>
 
-                <td className="px-3 py-4 text-ink">{product.category}</td>
+                <td className="px-3 py-4 text-ink">
+                  {getLocalizedCategory(product.category, t.inventory.categories)}
+                </td>
 
                 <td className="px-3 py-4">
                   <div className="w-40">
                     <div className="flex justify-between text-xs">
-                      <span className="font-medium text-ink">{product.quantity} units</span>
-                      <span className="text-muted">Min: {product.lowStockThreshold}</span>
+                      <span className="font-medium text-ink">{product.quantity} {t.inventory.units}</span>
+                      <span className="text-muted">{t.inventory.minimum.replace('{quantity}', product.lowStockThreshold)}</span>
                     </div>
                     <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-line">
                       <div
@@ -90,7 +97,7 @@ function ProductTable({ products, emptyMessage, onSelectProduct }) {
                 </td>
 
                 <td className="px-3 py-4 text-ink">
-                  {formatPrice(product.price, product.unit)}
+                  {formatPrice(product.price, getLocalizedUnit(product.unit, t.inventory.unitLabels))}
                 </td>
 
                 <td className="px-3 py-4">

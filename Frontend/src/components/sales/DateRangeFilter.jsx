@@ -1,10 +1,14 @@
 import { useEffect, useRef, useState } from 'react'
 import { Calendar, Check, ChevronDown } from 'lucide-react'
 import { DATE_PRESETS, getRangeLabel, toInputDate } from '../../utils/salesUtils'
+import { useAppTranslations, useLanguage } from '../../context/LanguageContext'
 
 export default function DateRangeFilter({ value, onChange }) {
   const [open, setOpen] = useState(false)
   const wrapperRef = useRef(null)
+  const t = useAppTranslations().sales
+  const { language } = useLanguage()
+  const locale = language === 'Hindi' ? 'hi-IN' : 'en-IN'
 
   // Close when clicking outside or pressing Escape
   useEffect(() => {
@@ -53,7 +57,13 @@ export default function DateRangeFilter({ value, onChange }) {
       >
         <span className="flex items-center gap-2.5">
           <Calendar className="sales-date-icon h-4 w-4" />
-          {getRangeLabel(value)}
+          {getRangeLabel(value, {
+            last7: t.last7,
+            last30: t.last30,
+            last90: t.last90,
+            thisMonth: t.thisMonth,
+            custom: t.customRange,
+          }, locale)}
         </span>
         <ChevronDown className={`sales-muted h-4 w-4 transition-transform ${open ? 'rotate-180' : ''}`} />
       </button>
@@ -71,7 +81,13 @@ export default function DateRangeFilter({ value, onChange }) {
                   active ? 'sales-option-active font-medium' : 'sales-option'
                 }`}
               >
-                {preset.label}
+                {({
+                  last7: t.last7,
+                  last30: t.last30,
+                  last90: t.last90,
+                  thisMonth: t.thisMonth,
+                  custom: t.customRange,
+                })[preset.value]}
                 {active && <Check className="h-4 w-4" />}
               </button>
             )
@@ -80,7 +96,7 @@ export default function DateRangeFilter({ value, onChange }) {
           {value.preset === 'custom' && (
             <div className="grid grid-cols-2 gap-2 px-3 pb-3 pt-2">
               <label className="sales-date-label text-xs">
-                Start date
+                {t.startDate}
                 <input
                   type="date"
                   value={value.customStart}
@@ -90,7 +106,7 @@ export default function DateRangeFilter({ value, onChange }) {
                 />
               </label>
               <label className="sales-date-label text-xs">
-                End date
+                {t.endDate}
                 <input
                   type="date"
                   value={value.customEnd}

@@ -92,7 +92,7 @@ async function loadLanguagePreferences() {
   return toLanguagePreferences(await fetchSettings());
 }
 
-function LanguagePreferencesForm({ language = "English", onLanguageChange, initial }) {
+function LanguagePreferencesForm({ language = "English", onPreferencesChange, initial }) {
   const t = translations[language] || translations.English;
 
   const [preferences, setPreferences] = useState(initial);
@@ -126,8 +126,8 @@ function LanguagePreferencesForm({ language = "English", onLanguageChange, initi
       setPreferences(saved);
       setSavedPreferences(saved);
 
-      if (onLanguageChange) {
-        onLanguageChange(saved.language);
+      if (onPreferencesChange) {
+        onPreferencesChange(saved);
       }
 
       const selectedTranslation =
@@ -314,7 +314,7 @@ function LanguagePreferencesForm({ language = "English", onLanguageChange, initi
   );
 }
 
-function LanguagePreferences({ language = "English", onLanguageChange }) {
+function LanguagePreferences({ language = "English", onPreferencesChange }) {
   const load = useLoad(loadLanguagePreferences);
 
   return (
@@ -322,7 +322,7 @@ function LanguagePreferences({ language = "English", onLanguageChange }) {
       {(initial) => (
         <LanguagePreferencesForm
           language={language}
-          onLanguageChange={onLanguageChange}
+          onPreferencesChange={onPreferencesChange}
           initial={initial}
         />
       )}

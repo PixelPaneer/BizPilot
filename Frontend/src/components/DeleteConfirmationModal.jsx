@@ -1,7 +1,10 @@
 import { useEffect, useState } from 'react'
 import { TriangleAlert } from 'lucide-react'
+import { useAppTranslations } from '../context/LanguageContext'
 
 function DeleteConfirmationModal({ product, onConfirm, onCancel }) {
+  const t = useAppTranslations()
+  const deleteT = t.inventory.delete
   const [isDeleting, setIsDeleting] = useState(false)
   const [errorMessage, setErrorMessage] = useState('')
 
@@ -13,7 +16,7 @@ function DeleteConfirmationModal({ product, onConfirm, onCancel }) {
       // The parent closes this pop-up once the server has deleted the product.
       await onConfirm()
     } catch (error) {
-      setErrorMessage(error?.message || 'Something went wrong. Please try again.')
+      setErrorMessage(error?.message || t.common.unexpectedError)
       setIsDeleting(false)
     }
   }
@@ -45,11 +48,10 @@ function DeleteConfirmationModal({ product, onConfirm, onCancel }) {
         </div>
 
         <h2 id="delete-title" className="mt-4 text-xl font-semibold text-ink">
-          Delete product?
+          {deleteT.title}
         </h2>
         <p id="delete-description" className="mt-2 text-sm text-muted">
-          You are about to delete <span className="font-semibold text-ink">{product.name}</span>.
-          This cannot be undone.
+          {deleteT.confirm.replace('{name}', product.name)}
         </p>
 
         {errorMessage && (
@@ -64,7 +66,7 @@ function DeleteConfirmationModal({ product, onConfirm, onCancel }) {
             onClick={onCancel}
             className="rounded-full border border-line px-5 py-2 text-sm font-medium text-ink transition-colors hover:bg-cream"
           >
-            Cancel
+            {deleteT.cancel}
           </button>
           <button
             type="button"
@@ -72,7 +74,7 @@ function DeleteConfirmationModal({ product, onConfirm, onCancel }) {
             disabled={isDeleting}
             className="rounded-full bg-danger-text px-5 py-2 text-sm font-medium text-white transition-colors hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
           >
-            {isDeleting ? 'Deleting...' : 'Delete'}
+            {isDeleting ? deleteT.deleting : deleteT.delete}
           </button>
         </div>
       </div>

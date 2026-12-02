@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useAnalytics } from '../../utils/analyticsApi'
+import { useAppTranslations } from '../../context/LanguageContext'
 import AiInsights from '../insights/AiInsights'
 import './sales.css'
 import RevenueAnalysis from './RevenueAnalysis'
@@ -24,11 +25,11 @@ function Reveal({ delay = 0, className = '', children }) {
 }
 
 // Shows a loading line or the error (with a retry button) until a section's data has arrived.
-function Loaded({ load, label, children }) {
+function Loaded({ load, label, t, children }) {
   if (load.isLoading) {
     return (
       <div className="sales-card rounded-2xl p-6 text-center text-sm" role="status">
-        Loading {label}…
+        {t.loadingLabel.replace('{label}', label)}
       </div>
     )
   }
@@ -36,13 +37,13 @@ function Loaded({ load, label, children }) {
   if (load.error) {
     return (
       <div className="sales-card rounded-2xl p-6 text-center text-sm" role="alert">
-        <p>Could not load {label}: {load.error}</p>
+        <p>{t.loadError.replace('{label}', label)} {load.error}</p>
         <button
           type="button"
           onClick={load.retry}
           className="mt-3 rounded-full bg-forest px-5 py-2 text-sm font-medium text-white hover:bg-deep"
         >
-          Try again
+          {t.tryAgain}
         </button>
       </div>
     )
@@ -52,6 +53,7 @@ function Loaded({ load, label, children }) {
 }
 
 export default function SalesInsightsPage() {
+  const t = useAppTranslations().sales
   // The page-level filter at the top
   const [dateRange, setDateRange] = useState({
     preset: 'last30',
@@ -86,8 +88,13 @@ export default function SalesInsightsPage() {
       <Reveal delay={80} className="relative z-20">
         <AiInsights key={dateRange.preset} period={dateRange.preset} />
       </Reveal>
-      <Reveal delay={160} className="relative z-20">
-        <Loaded load={categories} label="sales by category">
+      <Reveal delay={160}>
+        <Loaded load={revenue} label={t.revenueAnalysis} t={t}>
+          {(data) => <RevenueAnalysis data={data} />}
+        </Loaded>
+      </Reveal>
+      <Reveal delay={240} className="relative z-20">
+        <Loaded load={categories} label={t.salesByCategory} t={t}>
           {(data) => (
             <SalesByCategory
               data={data}
@@ -97,13 +104,13 @@ export default function SalesInsightsPage() {
           )}
         </Loaded>
       </Reveal>
-      <Reveal delay={240}>
-        <Loaded load={trend} label="the sales trend">
+      <Reveal delay={320}>
+        <Loaded load={trend} label={t.salesTrend} t={t}>
           {(data) => <SalesTrend data={data} />}
         </Loaded>
       </Reveal>
-      <Reveal delay={320} className="relative z-10">
-        <Loaded load={topSelling} label="top selling products">
+      <Reveal delay={400} className="relative z-10">
+        <Loaded load={topSelling} label={t.topSellingProducts} t={t}>
           {(data) => (
             <TopSellingProducts
               products={data}
@@ -111,11 +118,6 @@ export default function SalesInsightsPage() {
               onDateRangeChange={setProductOverride}
             />
           )}
-        </Loaded>
-      </Reveal>
-      <Reveal delay={400}>
-        <Loaded load={revenue} label="revenue analysis">
-          {(data) => <RevenueAnalysis data={data} />}
         </Loaded>
       </Reveal>
     </div>
