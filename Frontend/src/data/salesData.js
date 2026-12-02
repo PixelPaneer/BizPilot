@@ -28,13 +28,14 @@ const HOURS = Array.from({ length: 14 }, (_, i) => 8 + i) // 8 AM to 9 PM
 const HOUR_WEIGHTS = [0.4, 0.6, 0.8, 1.0, 1.2, 1.1, 0.9, 0.8, 0.9, 1.1, 1.4, 1.5, 1.2, 0.8]
 const WEIGHT_SUM = HOUR_WEIGHTS.reduce((a, b) => a + b, 0)
 
-const hourLabel = (h) => `${h % 12 === 0 ? 12 : h % 12} ${h < 12 ? 'AM' : 'PM'}`
+const hourLabel = (h, locale) =>
+  new Date(2000, 0, 1, h).toLocaleTimeString(locale, { hour: 'numeric' })
 
-function buildHourlySeries(seed) {
+function buildHourlySeries(seed, locale) {
   return HOURS.map((hour, i) => {
     const base = (DAILY_REVENUE * HOUR_WEIGHTS[i]) / WEIGHT_SUM
     return {
-      period: hourLabel(hour),
+      period: hourLabel(hour, locale),
       currentPeriodSales: Math.round((base * (1 + wave(i, seed))) / 10) * 10,
       previousPeriodSales: Math.round((base * 0.85 * (1 + wave(i, seed + 3))) / 10) * 10,
     }
@@ -49,10 +50,10 @@ function lastNDates(n, stepDays = 1, endDate = new Date()) {
   })
 }
 
-function lastNMonthLabels(n, endDate) {
+function lastNMonthLabels(n, endDate, locale) {
   return Array.from({ length: n }, (_, i) => {
     const d = new Date(endDate.getFullYear(), endDate.getMonth() - (n - 1 - i), 1)
-    return d.toLocaleString('en-IN', { month: 'short' })
+    return d.toLocaleString(locale, { month: 'short' })
   })
 }
 
@@ -96,28 +97,28 @@ export function getCategorySales({ days }) {
 /* ---------- Daily / Weekly / Monthly views (shared by both line charts) ---------- */
 // Daily follows the selected range (hourly if the range is a single day).
 // Weekly and monthly always show enough periods to draw a proper line.
-function buildTimeViews({ end, days }, seedOffset) {
+function buildTimeViews({ end, days }, seedOffset, locale) {
   const weeks = Math.max(Math.ceil(days / 7), 4)
   const months = Math.max(Math.ceil(days / 30), 6)
 
   return {
     daily:
       days === 1
-        ? buildHourlySeries(days + seedOffset)
+        ? buildHourlySeries(days + seedOffset, locale)
         : buildSeries(
-            lastNDates(days, 1, end).map(formatShortDate),
+            lastNDates(days, 1, end).map((date) => formatShortDate(date, locale)),
             DAILY_REVENUE * 0.7,
             DAILY_REVENUE * 1.3,
             days + seedOffset,
           ),
     weekly: buildSeries(
-      lastNDates(weeks, 7, end).map(formatShortDate),
+      lastNDates(weeks, 7, end).map((date) => formatShortDate(date, locale)),
       DAILY_REVENUE * 7 * 0.7,
       DAILY_REVENUE * 7 * 1.3,
       days + 1 + seedOffset,
     ),
     monthly: buildSeries(
-      lastNMonthLabels(months, end),
+      lastNMonthLabels(months, end, locale),
       DAILY_REVENUE * 30 * 0.7,
       DAILY_REVENUE * 30 * 1.3,
       days + 2 + seedOffset,
@@ -126,13 +127,13 @@ function buildTimeViews({ end, days }, seedOffset) {
 }
 
 /* ---------- Sales Trend ---------- */
-export function getSalesTrend(range) {
-  return buildTimeViews(range, 0)
+export function getSalesTrend(range, locale = 'en-IN') {
+  return buildTimeViews(range, 0, locale)
 }
 
 /* ---------- Revenue Analysis ---------- */
-export function getRevenueComparison(range) {
-  const views = buildTimeViews(range, 5)
+export function getRevenueComparison(range, locale = 'en-IN') {
+  const views = buildTimeViews(range, 5, locale)
   const rename = (rows) =>
     rows.map((row) => ({
       period: row.period,

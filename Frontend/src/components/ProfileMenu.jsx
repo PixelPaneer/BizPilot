@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react'
 import { ChevronDown, LogOut } from 'lucide-react'
 import { currentUser } from '../data/user'
+import { useAppTranslations } from '../context/LanguageContext'
 import { useClickOutside } from '../utils/useClickOutside'
 
 function getInitials(name) {
@@ -14,6 +15,7 @@ function ProfileMenu({ onSignOut }) {
   const [isOpen, setIsOpen] = useState(false)
   const menuRef = useRef(null)
   const initials = getInitials(currentUser.name)
+  const t = useAppTranslations()
   useClickOutside(menuRef, () => setIsOpen(false))
 
   function handleSignOut() {
@@ -25,7 +27,7 @@ function ProfileMenu({ onSignOut }) {
     <div className="relative" ref={menuRef}>
       <button
         type="button"
-        aria-label="Open profile menu"
+        aria-label={t.profile.open}
         aria-expanded={isOpen}
         onClick={() => setIsOpen((open) => !open)}
         className="flex items-center gap-2.5 rounded-2xl border border-line bg-white p-1 transition-colors hover:bg-sage-light md:py-1.5 md:pl-1.5 md:pr-3"
@@ -35,7 +37,7 @@ function ProfileMenu({ onSignOut }) {
         </span>
         <span className="hidden text-left md:block">
           <span className="block text-sm font-semibold leading-tight text-ink">{currentUser.name}</span>
-          <span className="block text-xs leading-tight text-muted">{currentUser.role}</span>
+          <span className="block text-xs leading-tight text-muted">{t.profile.role}</span>
         </span>
         <ChevronDown size={16} aria-hidden="true" className="hidden text-muted md:block" />
       </button>
@@ -46,7 +48,7 @@ function ProfileMenu({ onSignOut }) {
               {initials}
             </div>
             <p className="mt-3 font-semibold text-ink">{currentUser.name}</p>
-            <p className="text-sm text-muted">{currentUser.role}</p>
+            <p className="text-sm text-muted">{t.profile.role}</p>
             <p className="text-sm text-muted">{currentUser.email}</p>
           </div>
           <button
@@ -55,7 +57,7 @@ function ProfileMenu({ onSignOut }) {
             className="mt-4 flex w-full items-center justify-center gap-2 rounded-full border border-line py-2 text-sm font-medium text-ink transition-colors hover:bg-sage-light"
           >
             <LogOut size={16} aria-hidden="true" />
-            Sign out
+            {t.profile.signOut}
           </button>
         </div>
       )}

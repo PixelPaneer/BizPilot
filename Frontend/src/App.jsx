@@ -14,10 +14,9 @@ import NotFoundPage from './components/NotFoundPage'
 import ProductInventory from './components/ProductInventory'
 import Sidebar from './components/Sidebar'
 import SignIn from './SignIn'
-import { useLanguage } from './context/LanguageContext'
-import { currentUser } from './data/user'
+import { useAppTranslations, useLanguage } from './context/LanguageContext'
 import { pages } from './data/pages'
-import { getStockStatus, getGreeting } from './utils/inventoryUtils'
+import { getStockStatus } from './utils/inventoryUtils'
 
 const SalesInsightsPage = lazy(() => import('./components/sales/SalesInsightsPage'))
 
@@ -26,13 +25,12 @@ function needsAttention(product) {
   return status === 'low-stock' || status === 'out-of-stock'
 }
 
-function getPageHeading(pageId) {
+function getPageHeading(pageId, t) {
   const page = pages.find((item) => item.id === pageId) ?? pages[0]
-  if (page.id === 'dashboard') {
-    const firstName = currentUser.name.split(' ')[0]
-    return { title: `${getGreeting()}, ${firstName} 👋`, subtitle: page.subtitle }
+  return {
+    title: t.pages.labels[page.id],
+    subtitle: t.pages.subtitles[page.id],
   }
-  return { title: page.label, subtitle: page.subtitle }
 }
 
 function getPageId(pathname) {
@@ -58,6 +56,7 @@ function App() {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false)
   const [requestedProductId, setRequestedProductId] = useState(null)
   const { language, t } = useLanguage()
+  const appT = useAppTranslations()
 
   useEffect(() => {
     if (!isSidebarOpen) return
@@ -129,7 +128,7 @@ function App() {
 
   function renderInventoryPage() {
     const pageId = getPageId(pathname)
-    const heading = getPageHeading(pageId)
+    const heading = getPageHeading(pageId, appT)
     const alertCount = products.filter(needsAttention).length
 
     return (
@@ -184,7 +183,7 @@ function App() {
   }
 
   function renderSalesPage() {
-    const heading = getPageHeading('analytics')
+    const heading = getPageHeading('analytics', appT)
     const alertCount = products.filter(needsAttention).length
 
     return (
@@ -213,7 +212,7 @@ function App() {
                 className="mx-auto max-w-[1400px] py-12 text-center text-sm text-muted"
                 role="status"
               >
-                Loading sales insights...
+                {appT.common.loading}
               </div>
             }
           >

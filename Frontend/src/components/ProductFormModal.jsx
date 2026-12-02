@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 import { X } from 'lucide-react'
 import { units, OTHER_CATEGORY } from '../data/products'
+import { useAppTranslations } from '../context/LanguageContext'
+import { getLocalizedCategory } from '../utils/inventoryUtils'
 
 const emptyForm = {
   name: '',
@@ -46,33 +48,33 @@ function resolveCategory(form, categories) {
 }
 
 // Returns an object of error messages. Empty object = everything is valid.
-function validate(form) {
+function validate(form, t) {
   const errors = {}
 
-  if (!form.name.trim()) errors.name = 'Product name is required.'
+  if (!form.name.trim()) errors.name = t.nameRequired
 
   if (!form.category) {
-    errors.category = 'Please choose a category.'
+    errors.category = t.chooseCategory
   } else if (form.category === OTHER_CATEGORY) {
     const typed = cleanName(form.customCategory)
-    if (!typed) errors.customCategory = 'Enter a name for the new category.'
-    else if (typed.length > 30) errors.customCategory = 'Keep the name under 30 characters.'
+    if (!typed) errors.customCategory = t.enterNewCategory
+    else if (typed.length > 30) errors.customCategory = t.categoryLength
   }
 
-  if (!form.unit) errors.unit = 'Please choose a unit.'
+  if (!form.unit) errors.unit = t.chooseUnit
 
   const price = Number(form.price)
   if (form.price.trim() === '') {
-    errors.price = 'Selling price is required.'
+    errors.price = t.requiredPrice
   } else if (!Number.isFinite(price) || price < 0) {
-    errors.price = 'Enter a valid price (0 or more).'
+    errors.price = t.validPrice
   }
 
   if (!/^\d+$/.test(form.quantity.trim())) {
-    errors.quantity = 'Enter a whole number (0 or more).'
+    errors.quantity = t.validQuantity
   }
   if (!/^\d+$/.test(form.lowStockThreshold.trim())) {
-    errors.lowStockThreshold = 'Enter a whole number (0 or more).'
+    errors.lowStockThreshold = t.validQuantity
   }
 
   return errors
@@ -98,6 +100,8 @@ function Field({ id, label, error, hint, className = '', children }) {
 // If "product" is given, the form is in Edit mode. Otherwise it is in Add mode.
 // "categories" is the list of categories currently in use (built-in + custom).
 function ProductFormModal({ product, categories = [], onSave, onClose }) {
+  const appT = useAppTranslations()
+  const t = appT.inventory.productForm
   const isEditing = Boolean(product)
   const [form, setForm] = useState(isEditing ? productToForm(product) : emptyForm)
   const [errors, setErrors] = useState({})
@@ -119,7 +123,7 @@ function ProductFormModal({ product, categories = [], onSave, onClose }) {
   function handleSubmit(event) {
     event.preventDefault()
 
-    const foundErrors = validate(form)
+    const foundErrors = validate(form, t)
     if (Object.keys(foundErrors).length > 0) {
       setErrors(foundErrors)
       return
@@ -135,7 +139,7 @@ function ProductFormModal({ product, categories = [], onSave, onClose }) {
     })
   }
 
-  const title = isEditing ? 'Edit Product' : 'Add Product'
+  const title = isEditing ? t.editTitle : t.addTitle
   const listedCategories = categories.filter((name) => name !== OTHER_CATEGORY)
 
   return (
@@ -157,7 +161,7 @@ function ProductFormModal({ product, categories = [], onSave, onClose }) {
           </h2>
           <button
             type="button"
-            aria-label="Close"
+            aria-label={t.close}
             onClick={onClose}
             className="flex h-9 w-9 items-center justify-center rounded-full text-muted hover:bg-sage-light hover:text-forest"
           >
@@ -166,20 +170,20 @@ function ProductFormModal({ product, categories = [], onSave, onClose }) {
         </div>
 
         <form onSubmit={handleSubmit} noValidate className="mt-5 grid gap-4 sm:grid-cols-2">
-          <Field id="name" label="Product Name" error={errors.name} className="sm:col-span-2">
+          <Field id="name" label={t.productName} error={errors.name} className="sm:col-span-2">
             <input
               id="name"
               name="name"
               type="text"
               value={form.name}
               onChange={handleChange}
-              placeholder="e.g. Fresh Milk"
+              placeholder={t.namePlaceholder}
               aria-invalid={Boolean(errors.name)}
               className={inputClasses}
             />
           </Field>
 
-          <Field id="category" label="Category" error={errors.category}>
+          <Field id="category" label={t.category} error={errors.category}>
             <select
               id="category"
               name="category"
@@ -188,17 +192,17 @@ function ProductFormModal({ product, categories = [], onSave, onClose }) {
               aria-invalid={Boolean(errors.category)}
               className={inputClasses}
             >
-              <option value="">Select category</option>
+              <option value="">{t.selectCategory}</option>
               {listedCategories.map((name) => (
                 <option key={name} value={name}>
-                  {name}
+                  {getLocalizedCategory(name, appT.inventory.categories)}
                 </option>
               ))}
-              <option value={OTHER_CATEGORY}>Other (add new category)</option>
+              <option value={OTHER_CATEGORY}>{t.otherCategory}</option>
             </select>
           </Field>
 
-          <Field id="unit" label="Unit" error={errors.unit}>
+          <Field id="unit" label={t.unit} error={errors.unit}>
             <select
               id="unit"
               name="unit"
@@ -207,10 +211,10 @@ function ProductFormModal({ product, categories = [], onSave, onClose }) {
               aria-invalid={Boolean(errors.unit)}
               className={inputClasses}
             >
-              <option value="">Select unit</option>
+              <option value="">{t.selectUnit}</option>
               {units.map((name) => (
                 <option key={name} value={name}>
-                  {name}
+                  {appT.inventory.unitLabels[name] ?? name}
                 </option>
               ))}
             </select>
@@ -220,9 +224,9 @@ function ProductFormModal({ product, categories = [], onSave, onClose }) {
           {form.category === OTHER_CATEGORY && (
             <Field
               id="customCategory"
-              label="New Category Name"
+              label={t.newCategory}
               error={errors.customCategory}
-              hint="This category will be added to your category list and filters."
+              hint={t.categoryHint}
               className="sm:col-span-2"
             >
               <input
@@ -232,7 +236,7 @@ function ProductFormModal({ product, categories = [], onSave, onClose }) {
                 maxLength={30}
                 value={form.customCategory}
                 onChange={handleChange}
-                placeholder="e.g. Snacks"
+                placeholder={t.categoryPlaceholder}
                 autoFocus
                 aria-invalid={Boolean(errors.customCategory)}
                 className={inputClasses}
@@ -240,7 +244,7 @@ function ProductFormModal({ product, categories = [], onSave, onClose }) {
             </Field>
           )}
 
-          <Field id="price" label="Selling Price (₹)" error={errors.price}>
+          <Field id="price" label={t.sellingPrice} error={errors.price}>
             <input
               id="price"
               name="price"
@@ -249,13 +253,13 @@ function ProductFormModal({ product, categories = [], onSave, onClose }) {
               step="0.01"
               value={form.price}
               onChange={handleChange}
-              placeholder="e.g. 56"
+              placeholder={t.quantityPricePlaceholder.replace('{value}', '56')}
               aria-invalid={Boolean(errors.price)}
               className={inputClasses}
             />
           </Field>
 
-          <Field id="quantity" label="Available Quantity" error={errors.quantity}>
+          <Field id="quantity" label={t.availableQuantity} error={errors.quantity}>
             <input
               id="quantity"
               name="quantity"
@@ -264,7 +268,7 @@ function ProductFormModal({ product, categories = [], onSave, onClose }) {
               step="1"
               value={form.quantity}
               onChange={handleChange}
-              placeholder="e.g. 120"
+              placeholder={t.quantityPlaceholder}
               aria-invalid={Boolean(errors.quantity)}
               className={inputClasses}
             />
@@ -272,9 +276,9 @@ function ProductFormModal({ product, categories = [], onSave, onClose }) {
 
           <Field
             id="lowStockThreshold"
-            label="Low-Stock Threshold"
+            label={t.threshold}
             error={errors.lowStockThreshold}
-            hint="The product is marked Low Stock when its quantity is at or below this number."
+            hint={t.thresholdHint}
             className="sm:col-span-2"
           >
             <input
@@ -285,7 +289,7 @@ function ProductFormModal({ product, categories = [], onSave, onClose }) {
               step="1"
               value={form.lowStockThreshold}
               onChange={handleChange}
-              placeholder="e.g. 50"
+              placeholder={t.thresholdPlaceholder}
               aria-invalid={Boolean(errors.lowStockThreshold)}
               className={inputClasses}
             />
@@ -297,13 +301,13 @@ function ProductFormModal({ product, categories = [], onSave, onClose }) {
               onClick={onClose}
               className="rounded-full border border-line px-5 py-2 text-sm font-medium text-ink transition-colors hover:bg-cream"
             >
-              Cancel
+              {t.cancel}
             </button>
             <button
               type="submit"
               className="rounded-full bg-forest px-5 py-2 text-sm font-medium text-white transition-colors hover:bg-deep"
             >
-              {isEditing ? 'Save Changes' : 'Add Product'}
+              {isEditing ? t.saveChanges : t.addTitle}
             </button>
           </div>
         </form>

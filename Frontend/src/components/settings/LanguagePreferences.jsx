@@ -49,19 +49,19 @@ const translations = {
   },
 
   Hinglish: {
-    title: "Language aur Preferences",
+    title: "Language aur preferences",
     subtitle: "Apne dashboard ki language aur appearance customize karein.",
-    dashboardLanguage: "Dashboard Language",
+    dashboardLanguage: "Dashboard ki language",
     languageDescription: "Apni preferred dashboard language select karein.",
-    appearance: "Appearance",
+    appearance: "Dikhavat",
     appearanceDescription: "Apne dashboard ki theme choose karein.",
-    light: "Light Theme",
-    dark: "Dark Theme",
-    dateFormat: "Date Format",
-    dateDescription: "Apna preferred date display format select karein.",
+    light: "Light theme",
+    dark: "Dark theme",
+    dateFormat: "Date ka format",
+    dateDescription: "Date dikhane ka pasandeeda format select karein.",
     datePreview: "Preview:",
     cancel: "Cancel Karein",
-    save: "Changes Save Karein",
+    save: "Changes save karein",
     success: "Language aur preferences successfully save ho gayi!",
     error: "Preferences save nahi ho payi."
   }

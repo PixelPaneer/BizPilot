@@ -1,11 +1,14 @@
+import { useAppTranslations } from '../context/LanguageContext'
+
 const badgeStyles = {
-  'in-stock': { label: 'In Stock', classes: 'bg-sage-light text-deep' },
-  'low-stock': { label: 'Low Stock', classes: 'bg-warn-bg text-warn-text' },
-  'out-of-stock': { label: 'Out of Stock', classes: 'bg-danger-bg text-danger-text' },
+  'in-stock': { key: 'inStock', classes: 'bg-sage-light text-deep' },
+  'low-stock': { key: 'lowStock', classes: 'bg-warn-bg text-warn-text' },
+  'out-of-stock': { key: 'outOfStock', classes: 'bg-danger-bg text-danger-text' },
 }
 
 function StockStatusBadge({ status }) {
-  const { label, classes } = badgeStyles[status]
+  const { key, classes } = badgeStyles[status]
+  const label = useAppTranslations().inventory.status[key]
 
   return (
     <span

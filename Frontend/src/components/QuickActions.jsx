@@ -1,20 +1,22 @@
 import { Link } from 'react-router-dom'
 import { BarChart3, ChevronRight, Database, FileText, Plus } from 'lucide-react'
-
-const actions = [
-  { to: '/inventory', title: 'Add Product', text: 'Add a new product to your catalog', icon: Plus, tone: 'green' },
-  { to: '/inventory', title: 'Update Stock', text: 'Record stock in / out for your products', icon: Database, tone: 'gold' },
-  { to: '/inventory', title: 'Create Bill / PDF', text: 'Generate a bill for a sale', icon: FileText, tone: 'sage' },
-  { to: '/analytics', title: 'View Analytics', text: 'Detailed sales and business insights', icon: BarChart3, tone: 'amber' },
-]
+import { useAppTranslations } from '../context/LanguageContext'
 
 export default function QuickActions() {
+  const t = useAppTranslations()
+  const actions = [
+    { to: '/inventory', title: t.dashboard.addProduct, text: t.dashboard.addProductDescription, icon: Plus, tone: 'green' },
+    { to: '/inventory', title: t.dashboard.updateStock, text: t.dashboard.updateStockDescription, icon: Database, tone: 'gold' },
+    { to: '/inventory', title: t.dashboard.createBill, text: t.dashboard.createBillDescription, icon: FileText, tone: 'sage' },
+    { to: '/analytics', title: t.dashboard.viewAnalytics, text: t.dashboard.viewAnalyticsDescription, icon: BarChart3, tone: 'amber' },
+  ]
+
   return (
     <section className="card">
       <div className="card__head">
         <div>
-          <h2>Quick Actions</h2>
-          <p>Common tasks for your business</p>
+          <h2>{t.dashboard.quickActions}</h2>
+          <p>{t.dashboard.commonTasks}</p>
         </div>
       </div>
 

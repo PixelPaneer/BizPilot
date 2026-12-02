@@ -6,25 +6,8 @@ import DateRangeFilter from './DateRangeFilter'
 import { Card, CardHeader } from './SalesUI'
 import { CATEGORY_COLORS, FALLBACK_COLOR } from './salesConstants'
 import ViewToggle from './ViewToggle'
-
-const METRICS = {
-  revenue: {
-    label: 'Revenue',
-    field: 'revenue',
-    subtitle: 'Revenue contribution across product categories.',
-    centerLabel: 'Total Sales',
-    format: formatINR,
-  },
-  units: {
-    label: 'Units Sold',
-    field: 'unitsSold',
-    subtitle: 'Units sold across product categories.',
-    centerLabel: 'Total Units',
-    format: formatNumber,
-  },
-}
-
-const METRIC_OPTIONS = Object.entries(METRICS).map(([value, m]) => ({ value, label: m.label }))
+import { useAppTranslations } from '../../context/LanguageContext'
+import { getLocalizedCategory } from '../../utils/inventoryUtils'
 
 // Rounds the percentages so they always add up to exactly 100
 function roundedShares(values) {
@@ -46,13 +29,35 @@ function roundedShares(values) {
 export default function SalesByCategory({ data, dateRange, onDateRangeChange }) {
   const [metricKey, setMetricKey] = useState('revenue') // revenue is the default
   const [activeIndex, setActiveIndex] = useState(null)
-  const metric = METRICS[metricKey]
+  const appT = useAppTranslations()
+  const t = appT.sales
+  const metrics = {
+    revenue: {
+      label: t.revenue,
+      field: 'revenue',
+      subtitle: t.revenueContribution,
+      centerLabel: t.totalSales,
+      format: formatINR,
+    },
+    units: {
+      label: t.unitsSold,
+      field: 'unitsSold',
+      subtitle: t.unitsByCategory,
+      centerLabel: t.totalUnits,
+      format: formatNumber,
+    },
+  }
+  const metricOptions = Object.entries(metrics).map(([value, item]) => ({
+    value,
+    label: item.label,
+  }))
+  const metric = metrics[metricKey]
 
   const sorted = [...data].sort((a, b) => b[metric.field] - a[metric.field])
   const total = sorted.reduce((sum, item) => sum + item[metric.field], 0)
   const shares = roundedShares(sorted.map((item) => item[metric.field]))
   const slices = sorted.map((item, i) => ({
-    name: item.category,
+    name: getLocalizedCategory(item.category, appT.inventory.categories),
     value: item[metric.field],
     percentage: shares[i],
     color: CATEGORY_COLORS[item.category] ?? FALLBACK_COLOR,
@@ -64,13 +69,13 @@ export default function SalesByCategory({ data, dateRange, onDateRangeChange }) 
     <Card className="relative sm:p-8">
       <CardHeader
         icon={Layers}
-        title="Sales by Category"
+        title={t.salesByCategory}
         subtitle={metric.subtitle}
         action={
           <div className="flex flex-wrap items-center justify-end gap-2">
             <ViewToggle
               value={metricKey}
-              options={METRIC_OPTIONS}
+              options={metricOptions}
               onChange={(value) => {
                 setMetricKey(value)
                 setActiveIndex(null)
@@ -126,7 +131,7 @@ export default function SalesByCategory({ data, dateRange, onDateRangeChange }) 
                 <span className="sales-accent mt-1 text-2xl font-bold sm:text-3xl">
                   {metric.format(active.value)}
                 </span>
-                <span className="sales-muted mt-1 text-sm">{active.percentage}% of total</span>
+                <span className="sales-muted mt-1 text-sm">{active.percentage}% {t.percentOfTotal}</span>
               </>
             ) : (
               <>

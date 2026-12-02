@@ -2,6 +2,8 @@ import { ChevronRight, Package, Trophy } from 'lucide-react'
 import { formatNumber } from '../../utils/salesUtils'
 import { Card, CardHeader } from './SalesUI'
 import { CATEGORY_COLORS, FALLBACK_COLOR } from './salesConstants'
+import { useAppTranslations } from '../../context/LanguageContext'
+import { getLocalizedCategory } from '../../utils/inventoryUtils'
 
 const headCell =
   'px-3 py-2.5 whitespace-nowrap first:rounded-l-lg last:rounded-r-lg'
@@ -10,26 +12,28 @@ const rowClass =
   'border-b border-[#F1ECE2] transition-colors last:border-0 hover:bg-[#FBF8F1]'
 
 function ViewAllButton({ onClick }) {
+  const t = useAppTranslations().sales
   return (
     <button
       type="button"
       onClick={onClick}
       className="flex items-center gap-0.5 rounded-lg px-2.5 py-1.5 text-sm font-medium text-[#244F3D] transition-colors hover:bg-[#E8EFE6]"
     >
-      View All
+      {t.viewAll}
       <ChevronRight className="h-4 w-4" />
     </button>
   )
 }
 
 function CategoryPill({ category }) {
+  const categories = useAppTranslations().inventory.categories
   return (
     <span className="inline-flex items-center gap-1.5 rounded-full bg-[#F3EFE6] px-2.5 py-1 text-xs font-medium text-[#5E655F]">
       <span
         className="h-1.5 w-1.5 rounded-full"
         style={{ backgroundColor: CATEGORY_COLORS[category] ?? FALLBACK_COLOR }}
       />
-      {category}
+      {getLocalizedCategory(category, categories)}
     </span>
   )
 }
@@ -64,6 +68,7 @@ function RankBadge({ rank }) {
 }
 
 function StatusBadge({ status }) {
+  const t = useAppTranslations()
   const out = status === 'Out of Stock'
   return (
     <span
@@ -72,17 +77,18 @@ function StatusBadge({ status }) {
       }`}
     >
       <span className={`h-1.5 w-1.5 rounded-full ${out ? 'bg-[#C9594D]' : 'bg-[#D9922B]'}`} />
-      {status}
+      {out ? t.inventory.status.outOfStock : t.inventory.status.lowStock}
     </span>
   )
 }
 
 function TopSellingProducts({ products, limit = 5, onViewAll }) {
+  const t = useAppTranslations().sales
   return (
     <Card>
       <CardHeader
         icon={Trophy}
-        title="Top Selling Products"
+        title={t.topSellingProducts}
         action={<ViewAllButton onClick={onViewAll} />}
       />
       <div className="overflow-x-auto">
@@ -90,10 +96,10 @@ function TopSellingProducts({ products, limit = 5, onViewAll }) {
           <thead>
             <tr className="bg-[#F7F3EA] text-left text-xs font-medium text-[#7A8079]">
               <th className={`${headCell} w-10`}>#</th>
-              <th className={headCell}>Product Name</th>
-              <th className={headCell}>Category</th>
-              <th className={`${headCell} text-right`}>Units Sold</th>
-              <th className={`${headCell} text-right`}>Revenue (₹)</th>
+              <th className={headCell}>{t.productName}</th>
+              <th className={headCell}>{t.category}</th>
+              <th className={`${headCell} text-right`}>{t.unitsSoldColumn}</th>
+              <th className={`${headCell} text-right`}>{t.revenueColumn}</th>
             </tr>
           </thead>
           <tbody>
@@ -124,11 +130,12 @@ function TopSellingProducts({ products, limit = 5, onViewAll }) {
 }
 
 function LowStockProducts({ products, limit = 5, onViewAll }) {
+  const t = useAppTranslations().sales
   return (
     <Card>
       <CardHeader
         icon={Package}
-        title="Low-Stock Products"
+        title={t.lowStockProducts}
         action={<ViewAllButton onClick={onViewAll} />}
       />
       <div className="overflow-x-auto">
@@ -136,11 +143,11 @@ function LowStockProducts({ products, limit = 5, onViewAll }) {
           <thead>
             <tr className="bg-[#F7F3EA] text-left text-xs font-medium text-[#7A8079]">
               <th className={`${headCell} w-10`}>#</th>
-              <th className={headCell}>Product Name</th>
-              <th className={headCell}>Category</th>
-              <th className={`${headCell} text-right`}>Current Stock</th>
-              <th className={`${headCell} text-right`}>Threshold</th>
-              <th className={headCell}>Status</th>
+              <th className={headCell}>{t.productName}</th>
+              <th className={headCell}>{t.category}</th>
+              <th className={`${headCell} text-right`}>{t.currentStock}</th>
+              <th className={`${headCell} text-right`}>{t.threshold}</th>
+              <th className={headCell}>{t.status}</th>
             </tr>
           </thead>
           <tbody>

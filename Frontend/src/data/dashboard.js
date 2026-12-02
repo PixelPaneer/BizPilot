@@ -7,9 +7,9 @@ export const revenueByPeriod = {
 }
 
 export const recentActivities = [
-  { id: 1, type: 'stock_added', title: 'Stock updated', detail: 'Parle-G  •  +50 units (New stock: 200)', minutesAgo: 12 },
-  { id: 2, type: 'product_added', title: 'Product added', detail: 'Amul Milk 1L  •  ₹65', minutesAgo: 120 },
-  { id: 3, type: 'bill_generated', title: 'Bill generated', detail: 'BIL-0018  •  5 items  •  ₹560', minutesAgo: 240 },
-  { id: 4, type: 'stock_added', title: 'Stock updated', detail: 'Aashirvaad Atta  •  +20 units (New stock: 80)', minutesAgo: 300 },
-  { id: 5, type: 'stock_removed', title: 'Stock updated', detail: 'Maggi Noodles  •  -10 units (New stock: 15)', minutesAgo: 360 },
+  { id: 1, type: 'stock_added', productName: 'Parle-G', quantityChange: 50, newStock: 200, minutesAgo: 12 },
+  { id: 2, type: 'product_added', productName: 'Amul Milk 1L', price: 65, minutesAgo: 120 },
+  { id: 3, type: 'bill_generated', billNumber: 'BIL-0018', itemCount: 5, amount: 560, minutesAgo: 240 },
+  { id: 4, type: 'stock_added', productName: 'Aashirvaad Atta', quantityChange: 20, newStock: 80, minutesAgo: 300 },
+  { id: 5, type: 'stock_removed', productName: 'Maggi Noodles', quantityChange: -10, newStock: 15, minutesAgo: 360 },
 ]

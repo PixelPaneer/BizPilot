@@ -1,5 +1,6 @@
 import { useState } from "react";
 import Logo from "./Logo.jsx";
+import { useAppTranslations } from "./context/LanguageContext";
 import hero from "./assets/hero.jpg";
 import SignUp from "./SignUp.jsx";
 import {
@@ -14,34 +15,15 @@ import {
   Chat,
 } from "./icons.jsx";
 
-const features = [
-  {
-    icon: Box,
-    title: "Manage inventory",
-    text: "Track stock and get low-stock alerts.",
-  },
-  {
-    icon: Receipt,
-    title: "Create bills",
-    text: "Generate bills and download them as PDF.",
-  },
-  {
-    icon: Chart,
-    title: "Business insights",
-    text: "Understand your sales and top products.",
-  },
-  {
-    icon: Chat,
-    title: "Customer enquiries",
-    text: "Answer product and price questions on WhatsApp.",
-  },
-];
+const featureIcons = [Box, Receipt, Chart, Chat];
 
 const inputWrap =
   "flex h-[50px] items-center gap-2.5 rounded-xl border bg-[var(--auth-input)] px-3.5 text-muted transition " +
   "focus-within:border-brand-500 focus-within:text-brand-700 focus-within:ring-4 focus-within:ring-mint-100";
 
 export default function SignIn({ onSignIn }) {
+  const appT = useAppTranslations();
+  const t = appT.auth;
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [show, setShow] = useState(false);
@@ -51,10 +33,10 @@ export default function SignIn({ onSignIn }) {
 
   const validate = () => {
     const e = {};
-    if (!email.trim()) e.email = "Enter your email address.";
+    if (!email.trim()) e.email = t.enterEmail;
     else if (!/^\S+@\S+\.\S+$/.test(email))
-      e.email = "Enter a valid email address.";
-    if (!password) e.password = "Enter your password.";
+      e.email = t.validEmail;
+    if (!password) e.password = t.enterPassword;
     return e;
   };
 
@@ -70,6 +52,10 @@ export default function SignIn({ onSignIn }) {
     console.log("Signed in:", { email });
     onSignIn?.();
   };
+  const features = t.signInFeatures.map((feature, index) => ({
+    ...feature,
+    icon: featureIcons[index],
+  }));
 
   return (
     <main className="grid min-h-screen font-[Figtree] min-[860px]:h-screen min-[860px]:overflow-hidden min-[860px]:grid-cols-[1.15fr_1fr]">
@@ -82,11 +68,10 @@ export default function SignIn({ onSignIn }) {
         <Logo className="h-16 w-40" />
 
         <h1 className="mb-3 mt-14 max-w-[12ch] text-[clamp(34px,4vw,48px)] font-bold leading-[1.08] tracking-tight text-brand-900">
-          Run your business smarter, every day
+          {appT.brand.pitchTitle}
         </h1>
         <p className="mb-9 max-w-[42ch] text-[17px] leading-normal text-muted">
-          Manage products, inventory and billing, and get insights with the help
-          of AI.
+          {appT.brand.pitchText}
         </p>
 
         <ul className="mb-8 grid max-w-[340px] gap-[22px]">
@@ -108,13 +93,13 @@ export default function SignIn({ onSignIn }) {
         {/* illustration: tucked against the panel's right edge, partly clipped like a blob */}
         <img
           src={hero}
-          alt="Shop owner managing stock and sales on a laptop"
+          alt={appT.brand.heroAlt}
           className="absolute bottom-[5%] right-[-8.6vw] hidden aspect-[3/4] w-[clamp(300px,31vw,450px)] rounded-bl-[10%] rounded-tl-[42%] object-cover shadow-[0_24px_70px_rgba(31,74,58,0.18)] min-[1280px]:block"
         />
 
         <figure className="relative z-10 mt-6 max-w-[400px] rounded-[14px] border border-line bg-white/70 px-[22px] py-[18px]">
           <blockquote className="text-[15px] leading-normal text-brand-900">
-            BizPilot helps me manage my shop easily and saves a lot of time.
+            {appT.brand.quote}
           </blockquote>
         </figure>
       </section>
@@ -127,10 +112,10 @@ export default function SignIn({ onSignIn }) {
           </div>
 
           <h2 className="text-center text-[28px] font-bold tracking-tight text-brand-900">
-            Welcome back
+            {t.welcomeBack}
           </h2>
           <p className="mb-7 mt-1.5 text-center text-muted">
-            Sign in to your BizPilot account
+            {t.signInSubtitle}
           </p>
 
           <form onSubmit={handleSubmit} noValidate>
@@ -139,7 +124,7 @@ export default function SignIn({ onSignIn }) {
                 htmlFor="email"
                 className="mb-2 block text-sm font-semibold text-ink"
               >
-                Email
+                {t.email}
               </label>
               <div
                 className={`${inputWrap} ${errors.email ? "border-danger-700" : "border-line"}`}
@@ -149,7 +134,7 @@ export default function SignIn({ onSignIn }) {
                   id="email"
                   type="email"
                   autoComplete="email"
-                  placeholder="Enter your email address"
+                  placeholder={t.enterEmail}
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   aria-invalid={!!errors.email}
@@ -168,7 +153,7 @@ export default function SignIn({ onSignIn }) {
                 htmlFor="password"
                 className="mb-2 block text-sm font-semibold text-ink"
               >
-                Password
+                {t.password}
               </label>
               <div
                 className={`${inputWrap} ${errors.password ? "border-danger-700" : "border-line"}`}
@@ -178,7 +163,7 @@ export default function SignIn({ onSignIn }) {
                   id="password"
                   type={show ? "text" : "password"}
                   autoComplete="current-password"
-                  placeholder="Enter your password"
+                  placeholder={t.passwordPlaceholder}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   aria-invalid={!!errors.password}
@@ -187,7 +172,7 @@ export default function SignIn({ onSignIn }) {
                 <button
                   type="button"
                   onClick={() => setShow((s) => !s)}
-                  aria-label={show ? "Hide password" : "Show password"}
+                  aria-label={show ? t.hidePassword : t.showPassword}
                   className="grid cursor-pointer place-items-center rounded-lg p-1 text-muted hover:text-brand-700"
                 >
                   {show ? <EyeOff /> : <Eye />}
@@ -204,7 +189,7 @@ export default function SignIn({ onSignIn }) {
               href="#forgot"
               className="-mt-1 mb-[22px] block text-right text-sm font-semibold text-brand-700 hover:underline"
             >
-              Forgot password?
+              {t.forgotPassword}
             </a>
 
             <button
@@ -213,27 +198,27 @@ export default function SignIn({ onSignIn }) {
               className="flex h-[52px] w-full cursor-pointer items-center justify-center gap-2.5 rounded-xl bg-brand-700 text-base font-semibold text-white transition hover:bg-brand-900 active:translate-y-px disabled:cursor-progress disabled:opacity-70"
             >
               {loading ? (
-                "Signing in…"
+                t.signingIn
               ) : (
                 <>
-                  Sign in <Arrow />
+                  {t.signIn} <Arrow />
                 </>
               )}
             </button>
           </form>
 
           <div className="my-6 flex items-center gap-3.5 text-sm text-muted before:h-px before:flex-1 before:bg-line after:h-px after:flex-1 after:bg-line">
-            or
+            {t.or}
           </div>
 
           <p className="text-center text-muted">
-            Don’t have an account?{" "}
+            {t.noAccount}{" "}
             <button
               type="button"
               onClick={() => setSignIn(false)}
               className="font-semibold text-brand-700 hover:underline"
             >
-              Sign up
+              {t.signUp}
             </button>
           </p>
         </div>

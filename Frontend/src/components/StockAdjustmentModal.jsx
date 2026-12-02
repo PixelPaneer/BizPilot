@@ -1,12 +1,16 @@
 import { useEffect, useState } from 'react'
 import { X, Plus, Minus } from 'lucide-react'
 import StockStatusBadge from './StockStatusBadge'
-import { getStockStatus } from '../utils/inventoryUtils'
+import { useAppTranslations } from '../context/LanguageContext'
+import { getStockStatus, getLocalizedUnit } from '../utils/inventoryUtils'
 
 const inputClasses =
   'w-full rounded-lg border border-line bg-white px-3 py-2 text-sm text-ink placeholder:text-muted focus:border-forest focus:outline-none'
 
 function StockAdjustmentModal({ product, onConfirm, onClose }) {
+  const appT = useAppTranslations()
+  const t = appT.inventory.adjustment
+  const unit = getLocalizedUnit(product.unit, appT.inventory.unitLabels)
   const [type, setType] = useState('add') // 'add' or 'remove'
   const [amountText, setAmountText] = useState('')
   const [showError, setShowError] = useState(false)
@@ -26,11 +30,11 @@ function StockAdjustmentModal({ product, onConfirm, onClose }) {
 
   let error = ''
   if (trimmed === '') {
-    error = 'Enter the quantity to adjust.'
+    error = t.quantityRequired
   } else if (!isWholeNumber || amount <= 0) {
-    error = 'Enter a positive whole number (1 or more).'
+    error = t.positiveQuantity
   } else if (type === 'remove' && amount > product.quantity) {
-    error = `You can remove at most ${product.quantity} units. That is all that is in stock.`
+    error = t.maxRemove.replace('{quantity}', product.quantity)
   }
 
   const isValid = error === ''
@@ -78,11 +82,11 @@ function StockAdjustmentModal({ product, onConfirm, onClose }) {
       >
         <div className="flex items-center justify-between">
           <h2 id="adjust-title" className="text-xl font-semibold text-ink">
-            Adjust Stock
+            {t.title}
           </h2>
           <button
             type="button"
-            aria-label="Close"
+            aria-label={t.close}
             onClick={onClose}
             className="flex h-9 w-9 items-center justify-center rounded-full text-muted hover:bg-sage-light hover:text-forest"
           >
@@ -94,9 +98,9 @@ function StockAdjustmentModal({ product, onConfirm, onClose }) {
         <div className="mt-4 rounded-xl bg-cream p-4">
           <p className="font-medium text-ink">{product.name}</p>
           <p className="mt-1 text-sm text-muted">
-            Current stock:{' '}
+            {t.currentStock}{' '}
             <span className="font-semibold text-ink">
-              {product.quantity} {product.unit}
+              {product.quantity} {unit}
             </span>
           </p>
         </div>
@@ -104,7 +108,7 @@ function StockAdjustmentModal({ product, onConfirm, onClose }) {
         <form onSubmit={handleSubmit} noValidate className="mt-5 space-y-4">
           {/* Add / Remove toggle */}
           <fieldset>
-            <legend className="mb-1 block text-sm font-medium text-ink">Adjustment type</legend>
+            <legend className="mb-1 block text-sm font-medium text-ink">{t.type}</legend>
             <div className="flex gap-2 rounded-xl border border-line p-1">
               <button
                 type="button"
@@ -115,7 +119,7 @@ function StockAdjustmentModal({ product, onConfirm, onClose }) {
                 }`}
               >
                 <Plus size={16} aria-hidden="true" />
-                Add Stock
+                {t.addStock}
               </button>
               <button
                 type="button"
@@ -128,7 +132,7 @@ function StockAdjustmentModal({ product, onConfirm, onClose }) {
                 }`}
               >
                 <Minus size={16} aria-hidden="true" />
-                Remove Stock
+                {t.removeStock}
               </button>
             </div>
           </fieldset>
@@ -136,7 +140,7 @@ function StockAdjustmentModal({ product, onConfirm, onClose }) {
           {/* Quantity */}
           <div>
             <label htmlFor="adjust-amount" className="mb-1 block text-sm font-medium text-ink">
-              Quantity to {type === 'add' ? 'add' : 'remove'}
+              {type === 'add' ? t.quantityAdd : t.quantityRemove}
             </label>
             <input
               id="adjust-amount"
@@ -148,7 +152,7 @@ function StockAdjustmentModal({ product, onConfirm, onClose }) {
                 setAmountText(event.target.value)
                 setShowError(false)
               }}
-              placeholder="e.g. 20"
+              placeholder={t.quantityPlaceholder}
               aria-invalid={showError && !isValid}
               aria-describedby={showError && !isValid ? 'adjust-error' : undefined}
               className={inputClasses}
@@ -163,9 +167,9 @@ function StockAdjustmentModal({ product, onConfirm, onClose }) {
           {/* Live preview */}
           <div className="flex items-center justify-between rounded-xl border border-line p-4">
             <div>
-              <p className="text-xs text-muted">New stock quantity</p>
+              <p className="text-xs text-muted">{t.newQuantity}</p>
               <p className="mt-1 text-2xl font-semibold text-ink">
-                {isValid ? `${newQuantity} ${product.unit}` : '—'}
+                {isValid ? `${newQuantity} ${unit}` : '—'}
               </p>
             </div>
             {newStatus && <StockStatusBadge status={newStatus} />}
@@ -177,13 +181,13 @@ function StockAdjustmentModal({ product, onConfirm, onClose }) {
               onClick={onClose}
               className="rounded-full border border-line px-5 py-2 text-sm font-medium text-ink transition-colors hover:bg-cream"
             >
-              Cancel
+              {t.cancel}
             </button>
             <button
               type="submit"
               className="rounded-full bg-forest px-5 py-2 text-sm font-medium text-white transition-colors hover:bg-deep"
             >
-              Confirm Adjustment
+              {t.confirm}
             </button>
           </div>
         </form>

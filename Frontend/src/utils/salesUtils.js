@@ -18,8 +18,8 @@ export function formatCompactINR(value) {
   return `₹${value}`
 }
 
-export function formatShortDate(date) {
-  return `${date.getDate()} ${date.toLocaleString('en-IN', { month: 'short' })}`
+export function formatShortDate(date, locale = 'en-IN') {
+  return date.toLocaleDateString(locale, { day: 'numeric', month: 'short' })
 }
 
 // Date -> "2026-10-31" (what <input type="date"> needs)
@@ -70,10 +70,10 @@ export function resolveDateRange({ preset, customStart, customEnd }) {
   return { start, end, days }
 }
 
-export function getRangeLabel(range) {
+export function getRangeLabel(range, labels, locale = 'en-IN') {
   if (range.preset === 'custom' && range.customStart && range.customEnd) {
     const { start, end } = resolveDateRange(range)
-    return `${formatShortDate(start)} – ${formatShortDate(end)}`
+    return `${formatShortDate(start, locale)} – ${formatShortDate(end, locale)}`
   }
-  return DATE_PRESETS.find((p) => p.value === range.preset)?.label ?? 'Last 30 days'
+  return labels?.[range.preset] ?? 'Last 30 days'
 }

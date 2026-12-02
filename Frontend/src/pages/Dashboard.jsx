@@ -6,9 +6,11 @@ import RecentActivity from '../components/RecentActivity'
 import QuickActions from '../components/QuickActions'
 import { fetchDashboard } from '../utils/api'
 import { formatCurrency } from '../utils/inventoryUtils'
+import { useAppTranslations } from '../context/LanguageContext'
 
 export default function Dashboard({ period }) {
   const [data, setData] = useState(null)
+  const t = useAppTranslations()
 
   useEffect(() => {
     let cancelled = false
@@ -20,7 +22,7 @@ export default function Dashboard({ period }) {
     }
   }, [period])
 
-  if (!data) return <div className="loading">Loading your dashboard…</div>
+  if (!data) return <div className="loading">{t.dashboard.loading}</div>
 
   return (
     <div className="dashboard">
@@ -28,10 +30,10 @@ export default function Dashboard({ period }) {
       <div className="dashboard__row">
         <SummaryCard
           icon={<IndianRupee size={26} strokeWidth={2.4} />}
-          label="Total Revenue"
+          label={t.dashboard.totalRevenue}
           value={formatCurrency(data.revenue.amount)}
           change={data.revenue.changePercent}
-          changeLabel="vs previous period"
+          changeLabel={t.dashboard.vsPreviousPeriod}
         />
         <InventorySummary stats={data.inventory} />
       </div>

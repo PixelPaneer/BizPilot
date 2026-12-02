@@ -6,6 +6,7 @@ import {
   getTopSellingProducts,
 } from '../../data/salesData'
 import { resolveDateRange } from '../../utils/salesUtils'
+import { useLanguage } from '../../context/LanguageContext'
 import './sales.css'
 import RevenueAnalysis from './RevenueAnalysis'
 import SalesByCategory from './SalesByCategory'
@@ -24,6 +25,8 @@ function Reveal({ delay = 0, className = '', children }) {
 }
 
 export default function SalesInsightsPage() {
+  const { language } = useLanguage()
+  const locale = language === 'Hindi' ? 'hi-IN' : 'en-IN'
   // The page-level filter at the top
   const [dateRange, setDateRange] = useState({
     preset: 'last30',
@@ -50,8 +53,8 @@ export default function SalesInsightsPage() {
   const productRange = useMemo(() => resolveDateRange(productFilter), [productFilter])
 
   // Later, replace these functions with calls to your backend, passing each range's start and end.
-  const trend = useMemo(() => getSalesTrend(pageRange), [pageRange])
-  const revenue = useMemo(() => getRevenueComparison(pageRange), [pageRange])
+  const trend = useMemo(() => getSalesTrend(pageRange, locale), [pageRange, locale])
+  const revenue = useMemo(() => getRevenueComparison(pageRange, locale), [pageRange, locale])
   const categories = useMemo(() => getCategorySales(categoryRange), [categoryRange])
   const topSelling = useMemo(() => getTopSellingProducts(productRange), [productRange])
 

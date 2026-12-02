@@ -34,15 +34,15 @@ const sampleFAQs = {
   Hinglish: [
     {
       id: 1,
-      question: "Naya product kaise add karoon?",
+      question: "Naya product kaise jodein?",
       answer:
-        "Inventory Management kholein, Add Product par click karein, product details daalein aur save karein."
+        "Inventory page kholein, Product Add Karein par click karein, product details daalein aur save karein."
     },
     {
       id: 2,
       question: "Business reports kaise dekh sakta hoon?",
       answer:
-        "Sales aur performance reports dekhne ke liye Business Analytics kholein."
+        "Sales aur performance reports dekhne ke liye Analytics page kholein."
     }
   ]
 };
@@ -90,30 +90,30 @@ const translations = {
   },
   Hinglish: {
     title: "FAQs Update Karein",
-    description: "Apne business ke frequently asked questions manage karein.",
-    add: "Naya FAQ Add Karein",
-    addTitle: "Naya FAQ Add Karein",
+    description: "Apne business ke aksar pooche jaane wale sawaal manage karein.",
+    add: "Naya FAQ Jodein",
+    addTitle: "Naya FAQ Jodein",
     editTitle: "FAQ Edit Karein",
-    question: "Question",
-    answer: "Answer",
-    questionPlaceholder: "Question likhein",
-    answerPlaceholder: "Answer likhein",
-    validation: "Question aur answer dono zaroori hain.",
+    question: "Sawaal",
+    answer: "Jawaab",
+    questionPlaceholder: "Sawaal likhein",
+    answerPlaceholder: "Jawaab likhein",
+    validation: "Sawaal aur jawaab dono zaroori hain.",
     cancel: "Cancel Karein",
     save: "Save Karein",
     update: "Update Karein",
     edit: "Edit Karein",
     delete: "Delete Karein",
-    confirmDelete: "Kya aap is FAQ ko delete karna chahte hain?",
-    empty: "Abhi koi FAQ nahi hai. Shuru karne ke liye ek add karein.",
+    confirmDelete: "Kya aap is FAQ ko hatana chahte hain?",
+    empty: "Abhi koi FAQ nahi hai. Shuru karne ke liye ek jodein.",
     saveError: "FAQ changes save nahi ho paaye."
   }
 };
 
-const getSavedFAQs = (language) => {
+const getSavedFAQs = () => {
   try {
     const saved = localStorage.getItem("bizpilot-faqs");
-    if (!saved) return sampleFAQs[language] || sampleFAQs.English;
+    if (!saved) return null;
 
     const parsed = JSON.parse(saved);
     if (
@@ -126,19 +126,20 @@ const getSavedFAQs = (language) => {
           typeof faq.answer !== "string"
       )
     ) {
-      return sampleFAQs[language] || sampleFAQs.English;
+      return null;
     }
 
     return parsed;
   } catch (error) {
     console.error("Unable to read FAQs from local storage.", error);
-    return sampleFAQs[language] || sampleFAQs.English;
+    return null;
   }
 };
 
 function UpdateFAQs({ language = "English" }) {
   const t = translations[language] || translations.English;
-  const [faqs, setFaqs] = useState(() => getSavedFAQs(language));
+  const [savedFaqs, setSavedFaqs] = useState(getSavedFAQs);
+  const faqs = savedFaqs || sampleFAQs[language] || sampleFAQs.English;
   const [editingId, setEditingId] = useState(null);
   const [formOpen, setFormOpen] = useState(false);
   const [question, setQuestion] = useState("");
@@ -172,7 +173,7 @@ function UpdateFAQs({ language = "English" }) {
   const saveFAQs = (nextFAQs) => {
     try {
       localStorage.setItem("bizpilot-faqs", JSON.stringify(nextFAQs));
-      setFaqs(nextFAQs);
+      setSavedFaqs(nextFAQs);
       return true;
     } catch (error) {
       console.error("Unable to save FAQs.", error);

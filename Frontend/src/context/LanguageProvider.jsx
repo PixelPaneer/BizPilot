@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { translations } from './language'
+import { appTranslations } from './appTranslations'
 import { LanguageContext } from './LanguageContext'
 import { applyTheme } from '../utils/theme'
 
@@ -64,7 +65,10 @@ export function LanguageProvider({ children }) {
   const value = useMemo(() => ({
     language: preferences.language,
     preferences,
-    t: translations[preferences.language],
+    t: {
+      ...translations[preferences.language],
+      app: appTranslations[preferences.language],
+    },
     updatePreferences,
     savePreferences,
     cancelPreferences,

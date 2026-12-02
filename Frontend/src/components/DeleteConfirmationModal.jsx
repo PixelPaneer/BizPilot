@@ -1,7 +1,9 @@
 import { useEffect } from 'react'
 import { TriangleAlert } from 'lucide-react'
+import { useAppTranslations } from '../context/LanguageContext'
 
 function DeleteConfirmationModal({ product, onConfirm, onCancel }) {
+  const t = useAppTranslations().inventory.delete
   useEffect(() => {
     function handleKeyDown(event) {
       if (event.key === 'Escape') onCancel()
@@ -29,11 +31,10 @@ function DeleteConfirmationModal({ product, onConfirm, onCancel }) {
         </div>
 
         <h2 id="delete-title" className="mt-4 text-xl font-semibold text-ink">
-          Delete product?
+          {t.title}
         </h2>
         <p id="delete-description" className="mt-2 text-sm text-muted">
-          You are about to delete <span className="font-semibold text-ink">{product.name}</span>.
-          This cannot be undone.
+          {t.confirm.replace('{name}', product.name)}
         </p>
 
         <div className="mt-6 flex justify-end gap-2">
@@ -42,14 +43,14 @@ function DeleteConfirmationModal({ product, onConfirm, onCancel }) {
             onClick={onCancel}
             className="rounded-full border border-line px-5 py-2 text-sm font-medium text-ink transition-colors hover:bg-cream"
           >
-            Cancel
+            {t.cancel}
           </button>
           <button
             type="button"
             onClick={onConfirm}
             className="rounded-full bg-danger-text px-5 py-2 text-sm font-medium text-white transition-colors hover:opacity-90"
           >
-            Delete
+            {t.delete}
           </button>
         </div>
       </div>

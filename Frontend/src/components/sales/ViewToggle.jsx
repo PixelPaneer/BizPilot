@@ -1,8 +1,18 @@
 // The Daily / Weekly / Monthly pill switch, also reused for Revenue / Units Sold.
 
 import { TIME_VIEWS } from './salesConstants'
+import { useAppTranslations } from '../../context/LanguageContext'
 
 export default function ViewToggle({ value, onChange, options = TIME_VIEWS }) {
+  const t = useAppTranslations().sales
+  const labels = {
+    daily: t.daily,
+    weekly: t.weekly,
+    monthly: t.monthly,
+    revenue: t.revenue,
+    units: t.unitsSold,
+  }
+
   return (
     <div className="sales-view-toggle inline-flex rounded-xl p-1">
       {options.map((option) => (
@@ -17,7 +27,7 @@ export default function ViewToggle({ value, onChange, options = TIME_VIEWS }) {
               : 'sales-view-inactive'
           }`}
         >
-          {option.label}
+          {labels[option.value] ?? option.label}
         </button>
       ))}
     </div>

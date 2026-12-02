@@ -3,6 +3,8 @@ import { formatNumber } from '../../utils/salesUtils'
 import DateRangeFilter from './DateRangeFilter'
 import { Card, CardHeader } from './SalesUI'
 import { CATEGORY_COLORS, FALLBACK_COLOR } from './salesConstants'
+import { useAppTranslations } from '../../context/LanguageContext'
+import { getLocalizedCategory } from '../../utils/inventoryUtils'
 
 // The header row stays pinned while the rows scroll underneath it
 const headCell =
@@ -10,13 +12,14 @@ const headCell =
 const bodyCell = 'px-3 py-3.5 whitespace-nowrap'
 
 function CategoryPill({ category }) {
+  const categories = useAppTranslations().inventory.categories
   return (
     <span className="sales-category-pill inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium">
       <span
         className="h-1.5 w-1.5 rounded-full"
         style={{ backgroundColor: CATEGORY_COLORS[category] ?? FALLBACK_COLOR }}
       />
-      {category}
+      {getLocalizedCategory(category, categories)}
     </span>
   )
 }
@@ -51,12 +54,14 @@ function RankBadge({ rank }) {
 }
 
 export default function TopSellingProducts({ products, dateRange, onDateRangeChange }) {
+  const t = useAppTranslations().sales
+
   return (
     <Card className="relative">
       <CardHeader
         icon={Trophy}
-        title="Top Selling Products"
-        subtitle={`${products.length} products ranked by revenue.`}
+        title={t.topSellingProducts}
+        subtitle={t.productsRanked.replace('{count}', products.length)}
         action={<DateRangeFilter value={dateRange} onChange={onDateRangeChange} />}
       />
 
@@ -66,10 +71,10 @@ export default function TopSellingProducts({ products, dateRange, onDateRangeCha
           <thead>
             <tr className="sales-muted text-left text-xs font-medium">
               <th className={`${headCell} w-12`}>#</th>
-              <th className={headCell}>Product Name</th>
-              <th className={headCell}>Category</th>
-              <th className={`${headCell} text-right`}>Units Sold</th>
-              <th className={`${headCell} text-right`}>Revenue (₹)</th>
+              <th className={headCell}>{t.productName}</th>
+              <th className={headCell}>{t.category}</th>
+              <th className={`${headCell} text-right`}>{t.unitsSoldColumn}</th>
+              <th className={`${headCell} text-right`}>{t.revenueColumn}</th>
             </tr>
           </thead>
           <tbody>

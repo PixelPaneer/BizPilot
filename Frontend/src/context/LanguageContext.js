@@ -9,3 +9,7 @@ export function useLanguage() {
   }
   return context
 }
+
+export function useAppTranslations() {
+  return useLanguage().t.app
+}
