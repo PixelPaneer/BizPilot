@@ -68,12 +68,12 @@ class FakeNode:
         })
         return self.responses[path]
 
-
+PERIOD_WORDS = {"last30": "the last 30 days", "last7": "the last 7 days"}
 def make_llm(expected_period="last30"):
     def answer(user_text, system_text):
         payload = json.loads(user_text)
         assert payload["mode"] == "dashboard"
-        assert payload["period"] == expected_period
+        assert payload["period"] == PERIOD_WORDS[expected_period]
 
         return InsightsAnswer(
             summary="Revenue was ₹1,000 compared with ₹800 previously.",

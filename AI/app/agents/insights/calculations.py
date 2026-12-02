@@ -4,6 +4,17 @@
 import math
 from typing import Any
 
+PERIOD_LABELS = {
+    "last7": "the last 7 days",
+    "last30": "the last 30 days",
+    "last90": "the last 90 days",
+    "thisMonth": "this month",
+}
+
+
+def period_label(period: str) -> str:
+    """Plain words for a reporting period, so internal codes never reach the owner."""
+    return PERIOD_LABELS.get(period, "the selected period")
 
 def _number(value: Any) -> float | None:
     """
@@ -104,6 +115,7 @@ def build_insights_facts(
     }
 
 def _question_fallback(facts: dict, period: str, question: str) -> dict:
+    label = period_label(period)
     q = question.lower()
     summary = ""
     insights = []
@@ -118,7 +130,7 @@ def _question_fallback(facts: dict, period: str, question: str) -> dict:
                 str(p.get("productName") or "Unnamed product")
                 for p in products[:5]
             )
-            summary = f"Slow-moving products for {period}: {names}."
+            summary = f"Slow-moving products for {label}: {names}."
         else:
             summary = "No slow-moving product data is available for this period."
 
@@ -138,7 +150,7 @@ def _question_fallback(facts: dict, period: str, question: str) -> dict:
                 for c in categories[:3]
                 if _number(c.get("revenue")) is not None
             )
-            summary = f"Top categories by revenue for {period}: {names}."
+            summary = f"Top categories by revenue for {label}: {names}."
         else:
             summary = "Category sales data is unavailable for this period."
 
@@ -154,7 +166,7 @@ def _question_fallback(facts: dict, period: str, question: str) -> dict:
                 for p in products[:3]
                 if _number(p.get("revenue")) is not None
             )
-            summary = f"Top products by revenue for {period}: {names}."
+            summary = f"Top products by revenue for {label}: {names}."
         else:
             summary = "Top-product data is unavailable for this period."
 
@@ -162,7 +174,7 @@ def _question_fallback(facts: dict, period: str, question: str) -> dict:
         revenue = facts.get("revenue", {})
         if revenue.get("available"):
             summary = (
-                f"Revenue for {period} was "
+                f"Revenue for {label} was "
                 f"₹{revenue['current_period']:,.2f}. "
             )
             if revenue.get("previous_period") is not None:
@@ -175,7 +187,7 @@ def _question_fallback(facts: dict, period: str, question: str) -> dict:
                         f" Change: {revenue['change_percent']:.2f}%."
                     )
         else:
-            summary = f"Revenue data for {period} is unavailable."
+            summary = f"Revenue data for {label} is unavailable."
 
     else:
         summary = (
@@ -196,6 +208,7 @@ def deterministic_fallback(
     Generate a deterministic response when the LLM is unavailable
     or its response fails validation.
     """
+    label = period_label(period)
     if mode == "question":
         return _question_fallback(facts, period, question or "")
     revenue = facts["revenue"]
@@ -208,13 +221,13 @@ def deterministic_fallback(
     # Handle unavailable revenue separately from zero revenue.
     if not available:
         summary = (
-            f"Revenue data for {period} is currently unavailable. "
+            f"Revenue data for {label} is currently unavailable. "
             "A reliable revenue comparison cannot be generated."
         )
 
     elif change is None:
         summary = (
-            f"Revenue for {period} was ₹{current:,.2f}. "
+            f"Revenue for {label} was ₹{current:,.2f}. "
             "A percentage comparison is unavailable because "
             "previous-period revenue is zero."
         )
@@ -227,7 +240,7 @@ def deterministic_fallback(
         )
 
         summary = (
-            f"Revenue for {period} was ₹{current:,.2f}, compared with "
+            f"Revenue for {label} was ₹{current:,.2f}, compared with "
             f"₹{previous:,.2f} in the previous matching period. "
             f"It {direction} by {abs(change):.2f}%."
         )

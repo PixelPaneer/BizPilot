@@ -1,5 +1,5 @@
 
-from app.agents.insights.calculations import build_insights_facts
+from app.agents.insights.calculations import build_insights_facts, deterministic_fallback
 
 
 def test_builds_revenue_totals_and_change_percentage():
@@ -121,7 +121,6 @@ def test_question_fallback_answers_top_products():
     assert "Juice" in result["summary"]
     assert result["insights"] == []
 
-
 def test_question_fallback_does_not_invent_missing_revenue():
     from app.agents.insights.calculations import deterministic_fallback
 
@@ -134,3 +133,16 @@ def test_question_fallback_does_not_invent_missing_revenue():
     )
 
     assert "unavailable" in result["summary"].lower()
+    assert "last30" not in result["summary"]
+
+def test_fallback_names_the_period_in_words_not_as_a_code():
+    facts = {"revenue": {"available": False, "current_period": None, "previous_period": None, "change_percent": None}}
+    for period, words in [
+        ("last7", "the last 7 days"),
+        ("last30", "the last 30 days"),
+        ("last90", "the last 90 days"),
+        ("thisMonth", "this month"),
+    ]:
+        summary = deterministic_fallback(facts, period)["summary"]
+        assert words in summary
+        assert period not in summary

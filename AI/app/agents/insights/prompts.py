@@ -16,4 +16,5 @@ Rules:
 - Question mode: directly answer the question, then add only relevant context.
 - Recommendations must be suggestions, not actions. Never claim that stock or records were changed.
 - Do not introduce any numeric value that is not present in the supplied metrics.
+- The period is given in plain words. Use it as written. Never write internal codes such as last7, last30, last90 or thisMonth.
 """

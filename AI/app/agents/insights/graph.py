@@ -6,7 +6,7 @@ from typing import TypedDict
 
 from langgraph.graph import END, START, StateGraph
 
-from app.agents.insights.calculations import deterministic_fallback
+from app.agents.insights.calculations import deterministic_fallback, period_label
 from app.agents.insights.prompts import INSIGHTS_SYSTEM
 from app.agents.insights.schemas import InsightsAnswer
 from app.llm.base import LlmClient, LlmError
@@ -37,10 +37,13 @@ def _numbers_in(value: str) -> set[str]:
 
 def _answer_uses_only_known_numbers(
     answer: InsightsAnswer,
-    facts: dict
+    facts: dict,
+    label: str = "",
 ) -> bool:
 
-    allowed = _numbers_in(json.dumps(facts, ensure_ascii=False))
+    # The period in words ("the last 30 days") is supplied by us, so its number is allowed.
+    label_numbers = _numbers_in(label)
+    allowed = _numbers_in(json.dumps(facts, ensure_ascii=False)) | label_numbers
 
     answer_text = " ".join(
         [answer.summary]
@@ -63,7 +66,7 @@ def _answer_uses_only_known_numbers(
     revenue = facts.get("revenue", {})
 
     if not revenue.get("available", True):
-        if _numbers_in(answer.summary):
+        if _numbers_in(answer.summary) - label_numbers:
             return False
 
     return True
@@ -88,9 +91,10 @@ def _answer_uses_supported_metrics(answer: InsightsAnswer) -> bool:
 
 def build_insights_graph(llm: LlmClient):
     async def explain(state: InsightsState) -> InsightsState:
+        label = period_label(state["period"])
         prompt_data = {
             "mode": state["mode"],
-            "period": state["period"],
+            "period": label,
             "question": state.get("question"),
             "metrics": state["facts"],
         }
@@ -103,7 +107,7 @@ def build_insights_graph(llm: LlmClient):
                 temperature=0.1,
             )
             if (
-                _answer_uses_only_known_numbers(drafted, state["facts"])
+                _answer_uses_only_known_numbers(drafted, state["facts"],label)
                 and _answer_uses_supported_metrics(drafted)
                 ):
                 return {
