@@ -114,13 +114,32 @@ def build_insights_facts(
         "slow_movers": slow_data.get("products", []),
     }
 
+_TOPIC_WORDS = {
+    "slow": ("slow", "not selling", "unsold", "dead stock"),
+    "category": ("category", "categories"),
+    "product": ("product", "item", "bestseller", "best seller"),
+}
+
+
+def _question_topic(q: str) -> str | None:
+    """The topic whose word comes first in the question, so "list products ... not category-wise"
+    is treated as a product question."""
+    first = {}
+    for topic, words in _TOPIC_WORDS.items():
+        positions = [q.find(word) for word in words if word in q]
+        if positions:
+            first[topic] = min(positions)
+    return min(first, key=first.get) if first else None
+
+
 def _question_fallback(facts: dict, period: str, question: str) -> dict:
     label = period_label(period)
     q = question.lower()
+    topic = _question_topic(q)
     summary = ""
     insights = []
 
-    if any(word in q for word in ("slow", "not selling", "unsold", "dead stock")):
+    if topic == "slow":
         products = [
             p for p in (facts.get("slow_movers") or [])
             if isinstance(p, dict)
@@ -134,7 +153,7 @@ def _question_fallback(facts: dict, period: str, question: str) -> dict:
         else:
             summary = "No slow-moving product data is available for this period."
 
-    elif any(word in q for word in ("category", "categories")):
+    elif topic == "category":
         categories = [
             c for c in (facts.get("categories") or [])
             if isinstance(c, dict)
@@ -154,19 +173,28 @@ def _question_fallback(facts: dict, period: str, question: str) -> dict:
         else:
             summary = "Category sales data is unavailable for this period."
 
-    elif any(word in q for word in ("product", "item", "bestseller", "best seller")):
+    elif topic == "product":
         products = [
             p for p in (facts.get("top_products") or [])
             if isinstance(p, dict)
         ]
-        if products:
-            names = ", ".join(
-                f"{p.get('productName', 'Unnamed product')} "
-                f"(₹{_number(p.get('revenue')):,.2f})"
-                for p in products[:3]
-                if _number(p.get("revenue")) is not None
+        lines = []
+        for p in products[:10]:
+            revenue = _number(p.get("revenue"))
+            if revenue is None:
+                continue
+            units = _number(p.get("unitsSold"))
+            details = [
+                str(p["category"]) if p.get("category") else None,
+                f"{units:g} units" if units is not None else None,
+                f"₹{revenue:,.2f}",
+            ]
+            lines.append(
+                f"- {p.get('productName') or 'Unnamed product'} "
+                f"({', '.join(d for d in details if d)})"
             )
-            summary = f"Top products by revenue for {label}: {names}."
+        if lines:
+            summary = f"Top products by revenue for {label}:\n" + "\n".join(lines)
         else:
             summary = "Top-product data is unavailable for this period."
 

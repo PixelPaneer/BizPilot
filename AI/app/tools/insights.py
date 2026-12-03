@@ -21,7 +21,7 @@ async def fetch_insights_snapshot(
         node.get(
             business_id,
             "/internal/analytics/top-products",
-            {**params, "limit": 5, "sort": "revenue"},
+            {**params, "limit": 10, "sort": "revenue"},
         ),
         node.get(
             business_id, "/internal/analytics/revenue-analysis", params
@@ -29,7 +29,7 @@ async def fetch_insights_snapshot(
         node.get(
             business_id,
             "/internal/analytics/slow-movers",
-            {**params, "limit": 5, "sort": "units"},
+            {**params, "limit": 10, "sort": "units"},
         ),
     )
 

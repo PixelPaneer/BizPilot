@@ -146,3 +146,31 @@ def test_fallback_names_the_period_in_words_not_as_a_code():
         summary = deterministic_fallback(facts, period)["summary"]
         assert words in summary
         assert period not in summary
+
+QUESTION_FACTS = {
+    "revenue": {"available": True, "current_period": 1000, "previous_period": 800, "change_percent": 25},
+    "categories": [{"category": "Baby Care", "revenue": 1050}],
+    "top_products": [
+        {"productName": "Stapler", "category": "Office", "unitsSold": 5, "revenue": 455},
+        {"productName": "Pen", "category": "Office", "unitsSold": 40, "revenue": 200},
+    ],
+    "slow_movers": [],
+}
+
+
+def test_product_listing_question_is_not_answered_with_categories():
+    question = (
+        "List the top 10 individual products by revenue for this month. For each product, "
+        "provide its product name, category, units sold, and revenue. Do not provide category-wise totals."
+    )
+    summary = deterministic_fallback(QUESTION_FACTS, "thisMonth", "question", question)["summary"]
+    assert "Stapler (Office, 5 units, ₹455.00)" in summary
+    assert "Pen (Office, 40 units, ₹200.00)" in summary
+    assert "Baby Care" not in summary
+
+
+def test_category_question_still_gets_categories():
+    summary = deterministic_fallback(
+        QUESTION_FACTS, "last30", "question", "Which category earned the most?"
+    )["summary"]
+    assert "Baby Care" in summary

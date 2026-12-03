@@ -97,3 +97,14 @@ def test_graph_rejects_profit_claims():
     )
 
     assert _answer_uses_supported_metrics(answer) is False
+
+def test_a_small_count_from_the_question_may_be_repeated_but_amounts_may_not():
+    from app.agents.insights.graph import _answer_uses_only_known_numbers
+
+    facts = {"revenue": {"available": True, "current_period": 500}}
+    count_answer = InsightsAnswer(summary="Here are the top 10 products. Revenue was 500.", insights=[])
+    assert _answer_uses_only_known_numbers(count_answer, facts, "", "show top 10 products")
+    assert not _answer_uses_only_known_numbers(count_answer, facts, "", "show products")
+
+    invented = InsightsAnswer(summary="Revenue was 9999.", insights=[])
+    assert not _answer_uses_only_known_numbers(invented, facts, "", "is 9999 good?")

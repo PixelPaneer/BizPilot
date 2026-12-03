@@ -39,11 +39,14 @@ def _answer_uses_only_known_numbers(
     answer: InsightsAnswer,
     facts: dict,
     label: str = "",
+    question: str = "",
 ) -> bool:
 
     # The period in words ("the last 30 days") is supplied by us, so its number is allowed.
     label_numbers = _numbers_in(label)
     allowed = _numbers_in(json.dumps(facts, ensure_ascii=False)) | label_numbers
+    # A small count the owner typed ("top 10") may be repeated back; amounts may not.
+    allowed |= {n for n in _numbers_in(question) if n.isdigit() and int(n) <= 50}
 
     answer_text = " ".join(
         [answer.summary]
@@ -107,7 +110,7 @@ def build_insights_graph(llm: LlmClient):
                 temperature=0.1,
             )
             if (
-                _answer_uses_only_known_numbers(drafted, state["facts"],label)
+                _answer_uses_only_known_numbers(drafted, state["facts"], label, state.get("question") or "")
                 and _answer_uses_supported_metrics(drafted)
                 ):
                 return {
