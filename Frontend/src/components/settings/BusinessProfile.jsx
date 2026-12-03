@@ -1,6 +1,11 @@
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Building2, Upload, Save, RotateCcw } from "lucide-react";
+import {
+  BUSINESS_PROFILE_CHANGE_EVENT,
+  BUSINESS_PROFILE_STORAGE_KEY,
+  publishBusinessProfileDraft
+} from "../../utils/businessProfile";
 import "./BusinessProfile.css";
 
 const defaultProfile = {
@@ -21,6 +26,8 @@ const translations = {
     logo: "Business Logo",
     logoHelp: "Upload your business logo (PNG, JPG, maximum 2 MB).",
     upload: "Upload Logo",
+    cancelUpload: "Cancel upload",
+    readError: "The logo could not be read. Please try another image.",
     information: "Business Information",
     businessName: "Business Name",
     businessType: "Business Type",
@@ -61,6 +68,8 @@ const translations = {
     logo: "व्यवसाय का लोगो",
     logoHelp: "अपने व्यवसाय का लोगो अपलोड करें (PNG, JPG, अधिकतम 2 MB)।",
     upload: "लोगो अपलोड करें",
+    cancelUpload: "अपलोड रद्द करें",
+    readError: "लोगो पढ़ा नहीं जा सका। कृपया दूसरी इमेज चुनें।",
     information: "व्यवसाय की जानकारी",
     businessName: "व्यवसाय का नाम",
     businessType: "व्यवसाय का प्रकार",
@@ -101,6 +110,8 @@ const translations = {
     logo: "Business ka logo",
     logoHelp: "Apna business logo upload karein (PNG, JPG, maximum 2 MB).",
     upload: "Logo Upload Karein",
+    cancelUpload: "Upload cancel karein",
+    readError: "Logo read nahi ho paya. Koi doosri image try karein.",
     information: "Business ki jankari",
     businessName: "Business ka naam",
     businessType: "Business ka type",
@@ -138,6 +149,8 @@ const translations = {
 
 function BusinessProfile({ language = "English" }) {
   const t = translations[language] || translations.English;
+  const logoInputRef = useRef(null);
+  const logoReaderRef = useRef(null);
 
   const [formData, setFormData] = useState(() => {
     try {
@@ -186,26 +199,66 @@ function BusinessProfile({ language = "English" }) {
 
     if (!file) return;
 
+    if (logoReaderRef.current?.readyState === FileReader.LOADING) {
+      logoReaderRef.current.abort();
+    }
+
+    logoReaderRef.current = null;
+
     if (!file.type.startsWith("image/")) {
       setMessage(t.imageError);
+      e.target.value = "";
       return;
     }
 
     if (file.size > 2 * 1024 * 1024) {
       setMessage(t.sizeError);
+      e.target.value = "";
       return;
     }
 
     const reader = new FileReader();
+    logoReaderRef.current = reader;
 
     reader.onload = () => {
-      setFormData((prev) => ({
-        ...prev,
-        logo: reader.result
-      }));
+      if (typeof reader.result === "string") {
+        setFormData((prev) => ({
+          ...prev,
+          logo: reader.result
+        }));
+        publishBusinessProfileDraft({ logo: reader.result });
+      } else {
+        setMessage(t.readError);
+      }
+      logoReaderRef.current = null;
+      e.target.value = "";
+    };
+
+    reader.onerror = () => {
+      setMessage(t.readError);
+      logoReaderRef.current = null;
+      e.target.value = "";
     };
 
     reader.readAsDataURL(file);
+  };
+
+  const handleCancelLogoUpload = () => {
+    if (logoReaderRef.current?.readyState === FileReader.LOADING) {
+      logoReaderRef.current.abort();
+    }
+
+    logoReaderRef.current = null;
+    setFormData((prev) => ({
+      ...prev,
+      logo: savedData.logo
+    }));
+    publishBusinessProfileDraft({ logo: savedData.logo });
+    setMessage("");
+
+    if (logoInputRef.current) {
+      logoInputRef.current.value = "";
+    }
   };
 
   const validateForm = () => {
@@ -246,12 +299,13 @@ function BusinessProfile({ language = "English" }) {
 
     try {
       localStorage.setItem(
-        "bizpilot-profile",
+        BUSINESS_PROFILE_STORAGE_KEY,
         JSON.stringify(formData)
       );
 
       setSavedData(formData);
       setMessage(t.success);
+      window.dispatchEvent(new Event(BUSINESS_PROFILE_CHANGE_EVENT));
     } catch (error) {
       console.error("Unable to save business profile.", error);
       setMessage(t.saveError);
@@ -259,7 +313,16 @@ function BusinessProfile({ language = "English" }) {
   };
 
   const handleCancel = () => {
+    if (logoReaderRef.current?.readyState === FileReader.LOADING) {
+      logoReaderRef.current.abort();
+    }
+
+    logoReaderRef.current = null;
+    if (logoInputRef.current) {
+      logoInputRef.current.value = "";
+    }
     setFormData(savedData);
+    window.dispatchEvent(new Event(BUSINESS_PROFILE_CHANGE_EVENT));
     setErrors({});
     setMessage("");
   };
@@ -300,12 +363,22 @@ function BusinessProfile({ language = "English" }) {
               {t.upload}
 
               <input
+                ref={logoInputRef}
                 type="file"
                 accept="image/png,image/jpeg,image/webp"
                 onChange={handleLogoUpload}
                 hidden
               />
             </label>
+            {formData.logo !== savedData.logo && (
+              <button
+                type="button"
+                className="logo-cancel-btn"
+                onClick={handleCancelLogoUpload}
+              >
+                {t.cancelUpload}
+              </button>
+            )}
           </div>
 
         </div>
