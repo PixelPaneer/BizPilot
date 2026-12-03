@@ -41,7 +41,7 @@ function ChartTooltip({ active, payload, label }) {
   )
 }
 
-// One chart used by both Sales Trend and Revenue Analysis:
+// Revenue comparison chart:
 // solid dark-green line with a soft fill (current) + dashed peach line (previous).
 export default function ComparisonLineChart({
   data,

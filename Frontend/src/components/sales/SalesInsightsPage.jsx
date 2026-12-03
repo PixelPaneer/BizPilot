@@ -6,7 +6,6 @@ import './sales.css'
 import RevenueAnalysis from './RevenueAnalysis'
 import SalesByCategory from './SalesByCategory'
 import SalesInsightsHeader from './SalesInsightsHeader'
-import SalesTrend from './SalesTrend'
 import TopSellingProducts from './TopSellingProducts'
 
 // What each chart needs from its endpoint's response.
@@ -75,7 +74,6 @@ export default function SalesInsightsPage() {
   const categoryFilter = categoryOverride ?? dateRange
   const productFilter = productOverride ?? dateRange
 
-  const trend = useAnalytics('sales-trend', dateRange, asIs)
   const revenue = useAnalytics('revenue-analysis', dateRange, asIs)
   const categories = useAnalytics('category-sales', categoryFilter, categoriesOf)
   const topSelling = useAnalytics('top-products', productFilter, productsOf)
@@ -104,12 +102,7 @@ export default function SalesInsightsPage() {
           )}
         </Loaded>
       </Reveal>
-      <Reveal delay={320}>
-        <Loaded load={trend} label={t.salesTrend} t={t}>
-          {(data) => <SalesTrend data={data} />}
-        </Loaded>
-      </Reveal>
-      <Reveal delay={400} className="relative z-10">
+      <Reveal delay={320} className="relative z-10">
         <Loaded load={topSelling} label={t.topSellingProducts} t={t}>
           {(data) => (
             <TopSellingProducts

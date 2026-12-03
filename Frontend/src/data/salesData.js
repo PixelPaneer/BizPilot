@@ -94,7 +94,7 @@ export function getCategorySales({ days }) {
   }))
 }
 
-/* ---------- Daily / Weekly / Monthly views (shared by both line charts) ---------- */
+/* ---------- Daily / Weekly / Monthly revenue views ---------- */
 // Daily follows the selected range (hourly if the range is a single day).
 // Weekly and monthly always show enough periods to draw a proper line.
 function buildTimeViews({ end, days }, seedOffset, locale) {
@@ -124,11 +124,6 @@ function buildTimeViews({ end, days }, seedOffset, locale) {
       days + 2 + seedOffset,
     ),
   }
-}
-
-/* ---------- Sales Trend ---------- */
-export function getSalesTrend(range, locale = 'en-IN') {
-  return buildTimeViews(range, 0, locale)
 }
 
 /* ---------- Revenue Analysis ---------- */
