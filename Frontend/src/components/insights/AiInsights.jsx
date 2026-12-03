@@ -40,7 +40,7 @@ function Answer({ result }) {
       <p className="sales-heading text-[15px] leading-relaxed">{result.summary}</p>
       <InsightList insights={result.insights} />
       {result.used_fallback && (
-              <p className="sales-heading max-w-3xl text-base leading-8">{result.summary}</p>
+            <p className="sales-heading max-w-3xl whitespace-pre-line text-base leading-8">{result.summary}</p>
       )}
     </div>
   )
